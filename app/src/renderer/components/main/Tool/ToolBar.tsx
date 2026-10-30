@@ -57,7 +57,7 @@ const ToolBar = ({
                   type="button"
                   aria-label={t('tooltip.github')}
                   onClick={() =>
-                    handleClick('https://github.com/KGH1113/ImplResourcePack')
+                    handleClick('https://github.com/KGH1113/Element')
                   }
                   className="dmn-tool-group flex h-[40px] w-[40px] items-center justify-center p-[5px]"
                 >
@@ -71,9 +71,7 @@ const ToolBar = ({
                   type="button"
                   aria-label={t('tooltip.issue')}
                   onClick={() =>
-                    handleClick(
-                      'https://github.com/KGH1113/ImplResourcePack/issues',
-                    )
+                    handleClick('https://github.com/KGH1113/Element/issues')
                   }
                   className="dmn-tool-group flex h-[40px] w-[112px] items-center justify-center p-[5px]"
                 >

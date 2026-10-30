@@ -11,14 +11,14 @@ const {
 } = require('./build-portable-win.cjs');
 const { syncVersion } = require('./sync-version.cjs');
 
-test('portable artifact uses the ImplDmNote identity and Rust binary path', () => {
+test('portable artifact uses the ElementNote identity and Rust binary path', () => {
   assert.equal(
     portableFolderName('1.2.3'),
-    'ImplDmNote-v1.2.3-windows-x64-portable',
+    'ElementNote-v1.2.3-windows-x64-portable',
   );
   assert.equal(
     builtExecutablePath('C:\\repo'),
-    path.join('C:\\repo', 'src-tauri', 'target', 'release', 'impl-dm-note.exe'),
+    path.join('C:\\repo', 'src-tauri', 'target', 'release', 'element-note.exe'),
   );
   assert.deepEqual(REQUIRED_LEGAL_FILES, [
     'LICENSE',
@@ -30,7 +30,7 @@ test('portable artifact uses the ImplDmNote identity and Rust binary path', () =
 });
 
 test('version sync changes only package, Cargo, and Tauri identities', () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'impl-dm-note-version-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'element-note-version-'));
   fs.mkdirSync(path.join(root, 'src-tauri'));
   fs.writeFileSync(path.join(root, 'package.json'), '{"version":"2.3.4"}\n');
   fs.writeFileSync(
@@ -49,7 +49,7 @@ test('version sync changes only package, Cargo, and Tauri identities', () => {
   const result = syncVersion(root);
   assert.equal(
     result.portableArtifact,
-    'ImplDmNote-v2.3.4-windows-x64-portable.zip',
+    'ElementNote-v2.3.4-windows-x64-portable.zip',
   );
   assert.equal(
     JSON.parse(fs.readFileSync(path.join(root, 'src-tauri', 'tauri.conf.json')))

@@ -16,13 +16,13 @@ export interface NativeViewerSurfacePort {
 const failures = {
   'invalid-session': 'Invalid in-game viewer session.',
   'obs-required':
-    'Enable OBS mode in ImplDmNote to use the native in-game viewers.',
+    'Enable OBS mode in ElementNote to use the native in-game viewers.',
   'obs-not-ready': 'The OBS viewer service is starting. Try again shortly.',
   'replay-render-active':
-    'A replay render is using ImplDmNote. Try again after it finishes.',
+    'A replay render is using ElementNote. Try again after it finishes.',
   'native-unavailable':
     'The native in-game viewers could not be prepared. Try again.',
-  'in-game-disabled': 'Show inside ADOFAI is off in ImplDmNote.',
+  'in-game-disabled': 'Show inside ADOFAI is off in ElementNote.',
 } as const;
 
 type FailureCode = keyof typeof failures;

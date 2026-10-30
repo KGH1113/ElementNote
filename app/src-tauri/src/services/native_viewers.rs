@@ -43,7 +43,7 @@ pub fn describe(app: &AppHandle, session_id: &str) -> Result<Value, NativeViewer
     {
         return Err(NativeViewerError::new(
             "replay-render-active",
-            "A replay render is using ImplDmNote. Try again after it finishes.",
+            "A replay render is using ElementNote. Try again after it finishes.",
             true,
         ));
     }
@@ -54,14 +54,14 @@ pub fn describe(app: &AppHandle, session_id: &str) -> Result<Value, NativeViewer
     {
         return Err(NativeViewerError::new(
             "in-game-disabled",
-            "Show inside ADOFAI is off in ImplDmNote.",
+            "Show inside ADOFAI is off in ElementNote.",
             true,
         ));
     }
     if !state.is_obs_mode_active() {
         return Err(NativeViewerError::new(
             "obs-required",
-            "Enable OBS mode in ImplDmNote to use the native in-game viewers.",
+            "Enable OBS mode in ElementNote to use the native in-game viewers.",
             true,
         ));
     }

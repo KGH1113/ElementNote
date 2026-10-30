@@ -23,7 +23,7 @@ const SettingsSidePanel = ({
           <h2 className="text-title truncate text-ui-fg-primary">{title}</h2>
           {badge}
         </div>
-        <p className="text-caption text-ui-fg-muted">ImplDmNote</p>
+        <p className="text-caption text-ui-fg-muted">ElementNote</p>
       </div>
       <button
         type="button"

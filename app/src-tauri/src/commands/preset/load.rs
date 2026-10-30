@@ -29,7 +29,7 @@ use super::{
 #[tauri::command]
 pub fn preset_load(state: State<'_, AppState>, app: AppHandle) -> CmdResult<PresetOperationResult> {
     let picked = FileDialog::new()
-        .add_filter("ImplDmNote Preset", &["json"])
+        .add_filter("ElementNote Preset", &["json"])
         .pick_file();
 
     let Some(path) = picked else {
@@ -225,7 +225,7 @@ pub fn preset_load_tab(
     app: AppHandle,
 ) -> CmdResult<PresetOperationResult> {
     let picked = FileDialog::new()
-        .add_filter("ImplDmNote Preset", &["json"])
+        .add_filter("ElementNote Preset", &["json"])
         .pick_file();
 
     let Some(path) = picked else {

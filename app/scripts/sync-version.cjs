@@ -22,13 +22,13 @@ function syncVersion(appRoot = path.resolve(__dirname, '..')) {
 
   return {
     version,
-    portableArtifact: `ImplDmNote-v${version}-windows-x64-portable.zip`,
+    portableArtifact: `ElementNote-v${version}-windows-x64-portable.zip`,
   };
 }
 
 if (require.main === module) {
   const result = syncVersion();
-  console.log(`Synchronized ImplDmNote ${result.version}.`);
+  console.log(`Synchronized ElementNote ${result.version}.`);
   console.log(`Windows artifact: ${result.portableArtifact}`);
 }
 

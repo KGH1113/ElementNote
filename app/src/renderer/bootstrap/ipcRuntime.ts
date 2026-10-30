@@ -66,7 +66,7 @@ export function createKeyLimiterCoordinator(
 ): KeyLimiterIpcCoordinator {
   return new KeyLimiterIpcCoordinator({
     ...options,
-    messages: applicationMessages('impl-resourcepack'),
+    messages: applicationMessages('element'),
     scheduler: wallClockScheduler,
   });
 }
@@ -109,7 +109,7 @@ export function startRenderMessages(): () => Promise<void> {
     },
   });
   const viewers = new NativeViewerIpcCoordinator(
-    applicationMessages('impl-resourcepack'),
+    applicationMessages('element'),
     {
       describe: (sessionId) => invoke('dmnote_native_describe', { sessionId }),
       onChanged: (listener) => subscribe('native-viewers:changed', listener),
@@ -136,12 +136,12 @@ export function startRenderMessages(): () => Promise<void> {
   );
   return stop;
 }
-/** An app the game opened (Auto open/close ImplDmNote) closes with the game. */
+/** An app the game opened (Auto open/close ElementNote) closes with the game. */
 export async function startGameOwnedLifetime(): Promise<void> {
   const launch = await appApi.launchContext().catch(() => null);
   if (!launch?.launchedByGame) return;
   quitWhenGameLeaves(
-    applicationMessages('impl-resourcepack'),
+    applicationMessages('element'),
     wallClockScheduler,
     () => void appApi.quit(),
   );

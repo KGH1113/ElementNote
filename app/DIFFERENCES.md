@@ -1,6 +1,6 @@
 # Differences from DM Note
 
-ImplDmNote is based on DM Note 1.6.1 at commit
+ElementNote is based on DM Note 1.6.1 at commit
 `167f7c8223d790f8d1240737293dba46bedf4753`. The exact upstream provenance and
 copyright information are recorded in [`UPSTREAM.md`](UPSTREAM.md).
 
@@ -9,23 +9,23 @@ upstream snapshot.
 
 ## Identity and storage
 
-- The application is named **ImplDmNote**.
-- The bundle identifier is `io.github.kgh1113.impldmnote`.
-- Application settings are stored under the ImplDmNote-specific application
+- The application is named **ElementNote**.
+- The bundle identifier is `io.github.kgh1113.elementnote`.
+- Application settings are stored under the ElementNote-specific application
   data directory, allowing it to coexist with DM Note.
 - Internal Tauri capabilities, Windows named pipes, and the raw-input window
-  class use ImplDmNote-specific names.
+  class use ElementNote-specific names.
 - The `dmn` plugin API and `dmnote-local-*` asset URIs remain available for
   preset and plugin compatibility.
 
-## ImplResourcePack integration
+## Element integration
 
-- ImplDmNote connects to the local ADOFAI-IPC bridge.
-- The active key-viewer profile is synchronized with ImplResourcePack's key
+- ElementNote connects to the local ADOFAI-IPC bridge.
+- The active key-viewer profile is synchronized with Element's key
   limiter.
 - macOS modifier keys retain distinct left/right mappings when synchronized.
 - The overlay can display the current song title above the combo.
-- ImplResourcePack adds recording mode and judgment-text visibility settings.
+- Element adds recording mode and judgment-text visibility settings.
 
 ## First launch
 
@@ -55,8 +55,8 @@ upstream snapshot.
 ## Distribution and platform behavior
 
 - Windows releases use one portable archive named
-  `ImplDmNote-v<version>-windows-x64-portable.zip`.
-- The portable archive contains `impl-dm-note.exe`, the GPL, upstream
+  `ElementNote-v<version>-windows-x64-portable.zip`.
+- The portable archive contains `element-note.exe`, the GPL, upstream
   provenance, and third-party notices. It uses the system's Evergreen WebView2
   Runtime instead of bundling a Fixed Runtime.
 - macOS builds include a Dock helper and the same legal notices in the app
@@ -78,7 +78,7 @@ upstream snapshot.
 
 ## Licensing
 
-- ImplDmNote remains GPL-3.0-only and is excluded from the repository root's
+- ElementNote remains GPL-3.0-only and is excluded from the repository root's
   proprietary license.
 - Original DM Note authors retain copyright in their contributions.
 - The retained upstream icon and in-app logo are credited in

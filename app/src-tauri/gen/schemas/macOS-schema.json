@@ -177,10 +177,10 @@
       "description": "Permission identifier",
       "oneOf": [
         {
-          "description": "Full ImplDmNote command access for renderer",
+          "description": "Full ElementNote command access for renderer",
           "type": "string",
-          "const": "impl-dm-note-allow-all",
-          "markdownDescription": "Full ImplDmNote command access for renderer"
+          "const": "element-note-allow-all",
+          "markdownDescription": "Full ElementNote command access for renderer"
         },
         {
           "description": "Default core plugins set.\n#### This default permission set includes:\n\n- `core:path:default`\n- `core:event:default`\n- `core:window:default`\n- `core:webview:default`\n- `core:app:default`\n- `core:image:default`\n- `core:resources:default`\n- `core:menu:default`\n- `core:tray:default`",

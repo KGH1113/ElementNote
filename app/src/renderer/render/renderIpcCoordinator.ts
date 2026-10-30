@@ -179,7 +179,7 @@ export class RenderIpcCoordinator {
             : /session-ended|surface-closed/.test(description)
               ? 'dmnote_disconnected'
               : 'dmnote_capture_failed',
-        message: `ImplDmNote could not ${name === 'dmnote.begin' ? 'prepare the overlay' : name === 'dmnote.frame' ? 'capture this frame' : name === 'dmnote.reset' ? 'reset the overlay' : 'end the render session'}: ${description}`,
+        message: `ElementNote could not ${name === 'dmnote.begin' ? 'prepare the overlay' : name === 'dmnote.frame' ? 'capture this frame' : name === 'dmnote.reset' ? 'reset the overlay' : 'end the render session'}: ${description}`,
       };
     }
     if (!this.disposed && this.options.messages.state === 'ready')

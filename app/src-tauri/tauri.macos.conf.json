@@ -5,7 +5,7 @@
     "targets": ["app", "dmg"],
     "icon": ["icons/icon.icns"],
     "resources": {
-      "target/impl-dm-note-helper/ImplDmNote.app": "ImplDmNote.app",
+      "target/element-note-helper/ElementNote.app": "ElementNote.app",
       "../LICENSE": "LICENSE",
       "../UPSTREAM.md": "UPSTREAM.md",
       "../DIFFERENCES.md": "DIFFERENCES.md",

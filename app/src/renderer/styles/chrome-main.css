@@ -1198,7 +1198,7 @@
   gap: var(--ui-space-3);
 }
 
-/* ImplResourcePack connection modal (toolbar status button). The card
+/* Element connection modal (toolbar status button). The card
  * surface comes from the shared .dmn-modal-card recipe. */
 .dmn-connection-modal {
   display: flex;

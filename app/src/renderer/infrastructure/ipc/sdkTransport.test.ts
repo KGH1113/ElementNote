@@ -64,7 +64,7 @@ class GameTransport implements IpcTransport {
 
 describe('ADOFAI-IPC 2.1 transport compatibility', () => {
   for (const [namespace, major, command, reply] of [
-    ['impl-resourcepack', 1, 'mirror.native.describe', 'mirror.native.ready'],
+    ['element', 1, 'mirror.native.describe', 'mirror.native.ready'],
     ['tuf-replay-renderer', 2, 'dmnote.frame', 'dmnote.frame.ready'],
   ] as const) {
     it(`preserves commands and correlated replies for ${namespace}`, async () => {
@@ -128,10 +128,7 @@ describe('ADOFAI-IPC 2.1 transport compatibility', () => {
       transportFactory: () => transport,
     });
     try {
-      const port = new SdkMessagePort(
-        Promise.resolve(connection),
-        'impl-resourcepack',
-      );
+      const port = new SdkMessagePort(Promise.resolve(connection), 'element');
       await Promise.resolve();
       expect(port.state).toBe('version-mismatch');
       expect(() => port.send('key-limiter.profile.set', {})).toThrow(

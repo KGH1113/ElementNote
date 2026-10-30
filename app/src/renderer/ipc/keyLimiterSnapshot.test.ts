@@ -40,7 +40,7 @@ describe('buildKeyLimiterSyncRequest', () => {
 
     expect(request).toEqual({
       schemaVersion: 2,
-      source: 'impl-dm-note',
+      source: 'element-note',
       clientVersion: '0.1.0',
       sessionId: 'session-1',
       revision: 7,

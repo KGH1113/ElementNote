@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-/// ImplResourcePack passes this flag when its "Auto open/close ImplDmNote"
+/// Element passes this flag when its "Auto open/close ElementNote"
 /// option opens the app together with ADOFAI. Such an instance starts in the
 /// background and quits once the game is gone.
 pub const LAUNCHED_BY_GAME_ARG: &str = "--launched-by-game";
@@ -32,10 +32,10 @@ mod tests {
 
     #[test]
     fn detects_the_game_flag_anywhere() {
-        assert!(LaunchContext::from_args(["impl-dm-note", LAUNCHED_BY_GAME_ARG]).launched_by_game);
-        assert!(!LaunchContext::from_args(["impl-dm-note"]).launched_by_game);
+        assert!(LaunchContext::from_args(["element-note", LAUNCHED_BY_GAME_ARG]).launched_by_game);
+        assert!(!LaunchContext::from_args(["element-note"]).launched_by_game);
         assert!(
-            !LaunchContext::from_args(["impl-dm-note", "--launched-by-game=1"]).launched_by_game
+            !LaunchContext::from_args(["element-note", "--launched-by-game=1"]).launched_by_game
         );
     }
 }

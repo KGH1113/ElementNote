@@ -1,7 +1,7 @@
 {
-  "name": "@impl-resourcepack/impl-dm-note",
+  "name": "@element/element-note",
   "version": "0.5.0",
-  "description": "ImplDmNote desktop key viewer",
+  "description": "ElementNote desktop key viewer",
   "type": "module",
   "scripts": {
     "dev": "vite",

@@ -8,7 +8,7 @@ fn main() {
 }
 
 /// commands/ 디렉토리의 `#[tauri::command]` 함수명을 스캔하여
-/// permissions/impl-dm-note-allow-all.json 자동 생성
+/// permissions/element-note-allow-all.json 자동 생성
 fn generate_permissions() {
     use std::fs;
     use std::path::Path;
@@ -79,8 +79,8 @@ fn generate_permissions() {
   "default": null,
   "permission": [
     {{
-      "identifier": "impl-dm-note-allow-all",
-      "description": "Full ImplDmNote command access for renderer",
+      "identifier": "element-note-allow-all",
+      "description": "Full ElementNote command access for renderer",
       "commands": {{
         "allow": [
 {}
@@ -93,7 +93,7 @@ fn generate_permissions() {
         allow_json.join(",\n")
     );
 
-    let perm_path = Path::new("permissions/impl-dm-note-allow-all.json");
+    let perm_path = Path::new("permissions/element-note-allow-all.json");
     // 기존 내용과 동일하면 스킵 (불필요한 재빌드 방지)
     if let Ok(existing) = fs::read_to_string(perm_path) {
         if existing == json {
@@ -147,15 +147,15 @@ fn maybe_build_macos_dock_helper() {
 
     let helper_src = PathBuf::from("helper/DockHelper/main.swift");
     let helper_info = PathBuf::from("helper/DockHelper/Info.plist");
-    let legacy_helper_bundle = PathBuf::from("target/impl-dm-note-helper/ImplDmNoteDockHelper.app");
-    let helper_bundle = PathBuf::from("target/impl-dm-note-helper/ImplDmNote.app");
+    let legacy_helper_bundle = PathBuf::from("target/element-note-helper/ElementNoteDockHelper.app");
+    let helper_bundle = PathBuf::from("target/element-note-helper/ElementNote.app");
     let helper_contents = helper_bundle.join("Contents");
     let helper_macos = helper_contents.join("MacOS");
     let helper_resources = helper_contents.join("Resources");
-    let helper_exec = helper_macos.join("ImplDmNoteDockHelper");
+    let helper_exec = helper_macos.join("ElementNoteDockHelper");
     let helper_bundle_info = helper_contents.join("Info.plist");
     let helper_icon = helper_resources.join("icon.icns");
-    let helper_module_cache = PathBuf::from("target/impl-dm-note-helper/module-cache");
+    let helper_module_cache = PathBuf::from("target/element-note-helper/module-cache");
     let source_icon = PathBuf::from("icons/icon.icns");
 
     println!("cargo:rerun-if-changed={}", helper_src.display());

@@ -49,7 +49,7 @@ fn select_viewers<'a>(
 ) -> Result<Vec<&'a str>, String> {
     if include_visible {
         if visible.is_empty() {
-            return Err("render-overlay-window-missing: Show a hand or foot ImplDmNote overlay before rendering.".into());
+            return Err("render-overlay-window-missing: Show a hand or foot ElementNote overlay before rendering.".into());
         }
         Ok(visible.to_vec())
     } else if ["hand", "foot"].contains(&selected) {
@@ -65,7 +65,7 @@ pub fn prepare(app: &AppHandle, request: &mut Value) -> Result<Value, String> {
     }
     let viewer = request["viewerKind"].as_str().unwrap_or("hand");
     let overlay = app.get_webview_window(&format!("{viewer}-overlay")).ok_or(
-        "render-overlay-window-missing: Show the selected ImplDmNote overlay before rendering.",
+        "render-overlay-window-missing: Show the selected ElementNote overlay before rendering.",
     )?;
     let scale = overlay.scale_factor().map_err(|e| e.to_string())?;
     let position = overlay.inner_position().map_err(|e| e.to_string())?;
