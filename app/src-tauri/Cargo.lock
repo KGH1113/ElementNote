@@ -1232,6 +1232,47 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "252afb9ae5eaa683babdc6a068b3f5726eb19e05070c731f9b2a23a7c3e8ed34"
 
 [[package]]
+name = "element-note"
+version = "0.5.0"
+dependencies = [
+ "anyhow",
+ "base64 0.22.1",
+ "block2",
+ "cpal",
+ "dirs-next",
+ "fern",
+ "futures-util",
+ "local-ip-address",
+ "log",
+ "notify",
+ "notify-debouncer-mini",
+ "objc",
+ "objc-foundation",
+ "once_cell",
+ "open",
+ "parking_lot",
+ "rdev",
+ "reqwest 0.12.28",
+ "rfd",
+ "rodio",
+ "serde",
+ "serde_json",
+ "symphonia",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-single-instance",
+ "tauri-runtime-wry",
+ "tempfile",
+ "thiserror 1.0.69",
+ "thread-priority",
+ "tokio",
+ "tokio-tungstenite",
+ "uuid",
+ "webview2-com",
+ "windows 0.61.3",
+]
+
+[[package]]
 name = "embed-resource"
 version = "3.0.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2136,47 +2177,6 @@ checksum = "cb68373c0d6620ef8105e855e7745e18b0d00d3bdb07fb532e434244cdb9a714"
 dependencies = [
  "icu_normalizer",
  "icu_properties",
-]
-
-[[package]]
-name = "impl-dm-note"
-version = "0.5.0"
-dependencies = [
- "anyhow",
- "base64 0.22.1",
- "block2",
- "cpal",
- "dirs-next",
- "fern",
- "futures-util",
- "local-ip-address",
- "log",
- "notify",
- "notify-debouncer-mini",
- "objc",
- "objc-foundation",
- "once_cell",
- "open",
- "parking_lot",
- "rdev",
- "reqwest 0.12.28",
- "rfd",
- "rodio",
- "serde",
- "serde_json",
- "symphonia",
- "tauri",
- "tauri-build",
- "tauri-plugin-single-instance",
- "tauri-runtime-wry",
- "tempfile",
- "thiserror 1.0.69",
- "thread-priority",
- "tokio",
- "tokio-tungstenite",
- "uuid",
- "webview2-com",
- "windows 0.61.3",
 ]
 
 [[package]]

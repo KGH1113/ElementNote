@@ -8,7 +8,7 @@ export interface ObsModePromptSources {
 }
 
 /**
- * In-game viewers mirror the OBS pages, so ImplResourcePack shows nothing
+ * In-game viewers mirror the OBS pages, so Element shows nothing
  * while OBS mode is off. When the game connects in that state, ask once per
  * app run whether to turn it on.
  */

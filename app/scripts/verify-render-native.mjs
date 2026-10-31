@@ -149,7 +149,7 @@ const frames = Array.from({ length: 40 }, (_, frameIndex) => {
     due.push(wire[cursor++]);
   return { ...frame, events: due };
 });
-const directory = await mkdtemp(join(tmpdir(), 'impl-dmnote-native-render-'));
+const directory = await mkdtemp(join(tmpdir(), 'element-note-native-render-'));
 async function execute(command, args) {
   await new Promise((done, reject) => {
     const child = spawn(command, args, { stdio: ['ignore', 'ignore', 'pipe'] });

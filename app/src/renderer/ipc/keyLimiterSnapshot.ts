@@ -7,7 +7,7 @@ import type {
 import { ghostKeyLabels } from '@src/renderer/editor/model/ghostKeys';
 
 export const KEY_LIMITER_SCHEMA_VERSION = 2 as const;
-export const KEY_LIMITER_SOURCE = 'impl-dm-note' as const;
+export const KEY_LIMITER_SOURCE = 'element-note' as const;
 
 export interface KeyLimiterProfile {
   id: string;
@@ -31,7 +31,7 @@ export interface KeyLimiterSnapshotSource {
   tabs: KeyViewerTab[];
   keyMappings: KeyMappings;
   positions: KeyPositions;
-  /** The Enable Key Limiter toggle in ImplDmNote. */
+  /** The Enable Key Limiter toggle in ElementNote. */
   keyLimiterEnabled?: boolean;
 }
 

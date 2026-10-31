@@ -1,7 +1,7 @@
 import AppKit
 import WebKit
 
-// An isolated, nonpersistent WKWebView fixture. It never starts ImplDmNote's
+// An isolated, nonpersistent WKWebView fixture. It never starts ElementNote's
 // input daemon, reads its user store, activates its app, or joins single-instance IPC.
 final class Fixture: NSObject, WKScriptMessageHandler {
     let directory: URL

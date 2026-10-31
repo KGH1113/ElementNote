@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "ImplDmNote",
+  "productName": "ElementNote",
   "version": "0.5.0",
-  "identifier": "io.github.kgh1113.impldmnote",
+  "identifier": "io.github.kgh1113.elementnote",
   "build": {
     "beforeBuildCommand": "npm run build",
     "beforeDevCommand": "npm run dev",
@@ -14,7 +14,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "ImplDmNote - Settings",
+        "title": "ElementNote - Settings",
         "width": 902,
         "height": 488,
         "resizable": false,

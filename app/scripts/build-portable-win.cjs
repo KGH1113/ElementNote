@@ -53,7 +53,7 @@ const REQUIRED_LEGAL_FILES = [
 ];
 
 function portableFolderName(version, arch = 'x64') {
-  return `ImplDmNote-v${version}-windows-${arch}-portable`;
+  return `ElementNote-v${version}-windows-${arch}-portable`;
 }
 
 function builtExecutablePath(repoRoot) {
@@ -62,7 +62,7 @@ function builtExecutablePath(repoRoot) {
     'src-tauri',
     'target',
     'release',
-    'impl-dm-note.exe',
+    'element-note.exe',
   );
 }
 
@@ -79,9 +79,9 @@ function main() {
         '',
         'Options:',
         '  --arch <x64|x86|arm64> Output name architecture (default: x64)',
-        '  --exe-name <name>      Output exe name (default: impl-dm-note.exe)',
+        '  --exe-name <name>      Output exe name (default: element-note.exe)',
         '  --out <dir>            Output root dir (default: dist/portable)',
-        '  --folder <name>        Output folder name (default: ImplDmNote-v<ver>-windows-<arch>-portable)',
+        '  --folder <name>        Output folder name (default: ElementNote-v<ver>-windows-<arch>-portable)',
         '',
       ].join('\n'),
     );
@@ -89,7 +89,7 @@ function main() {
   }
   const arch = String(args.arch ?? 'x64');
   const exeName = String(
-    args['exe-name'] ?? args.exeName ?? 'impl-dm-note.exe',
+    args['exe-name'] ?? args.exeName ?? 'element-note.exe',
   );
 
   const repoRoot = path.resolve(__dirname, '..');

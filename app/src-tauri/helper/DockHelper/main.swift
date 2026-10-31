@@ -23,7 +23,7 @@ final class DockHelperAppDelegate: NSObject, NSApplicationDelegate {
     private lazy var dockMenu: NSMenu = {
         let menu = NSMenu()
         let openItem = NSMenuItem(
-            title: "Open ImplDmNote",
+            title: "Open ElementNote",
             action: #selector(openMainFromMenu),
             keyEquivalent: ""
         )
@@ -33,7 +33,7 @@ final class DockHelperAppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(NSMenuItem.separator())
 
         let quitItem = NSMenuItem(
-            title: "Quit ImplDmNote",
+            title: "Quit ElementNote",
             action: #selector(quitMainAndHelper),
             keyEquivalent: "q"
         )
@@ -133,11 +133,11 @@ final class DockHelperAppDelegate: NSObject, NSApplicationDelegate {
 }
 
 let mainPid = argValue(.mainPid).flatMap { pid_t($0) }
-let mainBundleId = argValue(.mainBundleId) ?? "io.github.kgh1113.impldmnote"
+let mainBundleId = argValue(.mainBundleId) ?? "io.github.kgh1113.elementnote"
 let mainBundlePath = argValue(.mainBundlePath)
 
 let app = NSApplication.shared
-ProcessInfo.processInfo.processName = "ImplDmNote"
+ProcessInfo.processInfo.processName = "ElementNote"
 let delegate = DockHelperAppDelegate(
     mainPid: mainPid,
     mainBundleId: mainBundleId,

@@ -248,7 +248,7 @@ pub struct KeyPosition {
     /// 노트 테두리 방향 (all/vertical/horizontal)
     #[serde(default)]
     pub note_border_side: Option<String>,
-    /// ImplResourcePack 키 리미터에서 제외할 키. CSS className과 독립적으로 저장한다.
+    /// Element 키 리미터에서 제외할 키. CSS className과 독립적으로 저장한다.
     #[serde(default)]
     pub key_limiter_excluded: bool,
     #[serde(default)]
@@ -1438,7 +1438,7 @@ pub struct AppStoreData {
     /// OBS 모드 활성화 여부
     #[serde(default = "default_true")]
     pub obs_mode_enabled: bool,
-    /// ImplResourcePack 키 리미터로 선택한 탭의 키를 보낼지 여부
+    /// Element 키 리미터로 선택한 탭의 키를 보낼지 여부
     #[serde(default = "default_true")]
     pub key_limiter_enabled: bool,
     /// 얼불춤 화면 안에 키뷰어를 표시할지 여부

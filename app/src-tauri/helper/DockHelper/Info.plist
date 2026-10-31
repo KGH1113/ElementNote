@@ -5,17 +5,17 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleDisplayName</key>
-    <string>ImplDmNote</string>
+    <string>ElementNote</string>
     <key>CFBundleExecutable</key>
-    <string>ImplDmNoteDockHelper</string>
+    <string>ElementNoteDockHelper</string>
     <key>CFBundleIconFile</key>
     <string>icon.icns</string>
     <key>CFBundleIdentifier</key>
-    <string>io.github.kgh1113.impldmnote.helper.dock</string>
+    <string>io.github.kgh1113.elementnote.helper.dock</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>ImplDmNote</string>
+    <string>ElementNote</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>

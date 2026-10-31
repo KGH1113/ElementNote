@@ -56,7 +56,7 @@ export interface SettingsState {
   gridSettings: GridSettings;
   shortcuts: ShortcutsState;
   obsModeEnabled: boolean;
-  /** Sends the selected tabs' keys to ImplResourcePack's key limiter. */
+  /** Sends the selected tabs' keys to Element's key limiter. */
   keyLimiterEnabled: boolean;
   /** Shows the key viewers inside ADOFAI. */
   inGameViewersEnabled: boolean;

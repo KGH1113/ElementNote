@@ -4,7 +4,7 @@ import { KeyLimiterIpcCoordinator } from './keyLimiterIpcCoordinator';
 import type { KeyLimiterSyncRequest } from './keyLimiterSnapshot';
 const request = (revision: number): KeyLimiterSyncRequest => ({
   schemaVersion: 2,
-  source: 'impl-dm-note',
+  source: 'element-note',
   clientVersion: '0.1.0',
   sessionId: 'session',
   revision,

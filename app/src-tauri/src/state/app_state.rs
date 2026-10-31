@@ -971,7 +971,7 @@ impl AppState {
             use std::sync::mpsc;
             let (tx, rx) = mpsc::channel();
             std::thread::spawn(move || {
-                match crate::ipc::pipe_server_create("impl_dm_note_keys_v1") {
+                match crate::ipc::pipe_server_create("element_note_keys_v1") {
                     Ok(f) => {
                         let _ = tx.send(Some(f));
                     }

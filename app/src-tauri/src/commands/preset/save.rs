@@ -28,7 +28,7 @@ use super::{
 pub fn preset_save(state: State<'_, AppState>) -> CmdResult<PresetOperationResult> {
     let preset_path = FileDialog::new()
         .set_file_name("preset.json")
-        .add_filter("ImplDmNote Preset", &["json"])
+        .add_filter("ElementNote Preset", &["json"])
         .save_file();
 
     let Some(path) = preset_path else {
@@ -102,7 +102,7 @@ pub fn preset_save(state: State<'_, AppState>) -> CmdResult<PresetOperationResul
 pub fn preset_save_tab(state: State<'_, AppState>) -> CmdResult<PresetOperationResult> {
     let preset_path = FileDialog::new()
         .set_file_name("preset-tab.json")
-        .add_filter("ImplDmNote Preset", &["json"])
+        .add_filter("ElementNote Preset", &["json"])
         .save_file();
 
     let Some(path) = preset_path else {

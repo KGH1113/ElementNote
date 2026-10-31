@@ -230,7 +230,7 @@
   },
   "keyLimiter": {
     "connecting": "Connecting to ADOFAI",
-    "connected": "IMPLResourcePack Connected",
+    "connected": "Element Connected",
     "sending": "Sending changes",
     "applied": "Applied to ADOFAI",
     "released": "Key limit cleared",
@@ -243,7 +243,7 @@
     "revision": "Revision",
     "lastApplied": "Last applied",
     "unsupportedKeys": "Unsupported keys",
-    "waitingDetail": "Waiting for ADOFAI and ImplResourcePack to connect."
+    "waitingDetail": "Waiting for ADOFAI and Element to connect."
   },
   "preset": {
     "import": "Import",
@@ -627,8 +627,8 @@
     "duplicateFontFamilyAlert": "\"{{name}}\" font is already registered.",
     "fixedHint": "You can add @font-face CSS."
   },
-  "implConnection": {
-    "title": "IMPLResourcePack",
+  "elementConnection": {
+    "title": "Element",
     "keyLimiter": "Enable Key Limiter",
     "keyLimiterDescription": "Only keys in the selected tabs count in ADOFAI.",
     "inGame": "Show inside ADOFAI",
@@ -640,7 +640,7 @@
   },
   "obsModePrompt": {
     "title": "Turn on OBS mode?",
-    "message": "With OBS mode on, IMPLResourcePack shows your ImplDmNote key viewers inside ADOFAI.",
+    "message": "With OBS mode on, Element shows your ElementNote key viewers inside ADOFAI.",
     "enable": "Turn on",
     "dismiss": "Not now"
   }

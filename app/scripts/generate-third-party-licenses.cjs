@@ -105,7 +105,7 @@ function generateVendoredReport() {
 
 function generateReport() {
   return [
-    'ImplDmNote Third-Party Licenses',
+    'ElementNote Third-Party Licenses',
     'Generated deterministically from Cargo.lock and package-lock.json.',
     '',
     runCargoAbout(),

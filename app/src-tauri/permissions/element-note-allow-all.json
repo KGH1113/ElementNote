@@ -2,8 +2,8 @@
   "default": null,
   "permission": [
     {
-      "identifier": "impl-dm-note-allow-all",
-      "description": "Full ImplDmNote command access for renderer",
+      "identifier": "element-note-allow-all",
+      "description": "Full ElementNote command access for renderer",
       "commands": {
         "allow": [
           "adofai_ipc_ws_close",

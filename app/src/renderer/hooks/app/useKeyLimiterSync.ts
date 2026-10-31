@@ -14,7 +14,7 @@ function createSessionId(): string {
     return crypto.randomUUID();
   }
 
-  return `impl-dm-note-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  return `element-note-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
 export function startKeyLimiterSync(

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from '@contexts/useTranslation';
 import { useKeyLimiterStatusStore } from '@stores/useKeyLimiterStatusStore';
-import ImplConnectionModal from './ImplConnectionModal';
+import ElementConnectionModal from './ElementConnectionModal';
 import {
   getKeyLimiterStatusPresentation,
   type StatusIcon,
@@ -136,7 +136,7 @@ export default function KeyLimiterStatus() {
         </span>
       </button>
       {isOpen && (
-        <ImplConnectionModal
+        <ElementConnectionModal
           presentation={presentation}
           onClose={() => setIsOpen(false)}
         />

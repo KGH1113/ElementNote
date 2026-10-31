@@ -27,7 +27,7 @@ use tauri::{
     Position,
 };
 
-use impl_dm_note::compute_compensating_zoom;
+use element_note::compute_compensating_zoom;
 
 use launch::LaunchContext;
 use state::{AppState, AppStore};
@@ -92,7 +92,7 @@ fn main() {
             }
         })
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
-            // ImplResourcePack opens the app on every game start; a running
+            // Element opens the app on every game start; a running
             // instance stays where it is instead of jumping over the game.
             if LaunchContext::from_args(&args).launched_by_game {
                 return;
@@ -374,10 +374,10 @@ fn apply_renderer_settings() {
 /// 앱 데이터 디렉토리에서 store.json 경로 찾기
 #[cfg(target_os = "windows")]
 fn get_store_path() -> Option<PathBuf> {
-    // Windows 경로: %APPDATA%/io.github.kgh1113.impldmnote/store.json
+    // Windows 경로: %APPDATA%/io.github.kgh1113.elementnote/store.json
     dirs_next::config_dir().map(|config| {
         config
-            .join("io.github.kgh1113.impldmnote")
+            .join("io.github.kgh1113.elementnote")
             .join("store.json")
     })
 }
@@ -615,11 +615,11 @@ fn register_dev_capability(app: &tauri::App) -> Result<(), Box<dyn std::error::E
     ];
 
     let builder = DEV_URLS.iter().fold(
-        CapabilityBuilder::new("impl-dm-note-dev")
+        CapabilityBuilder::new("element-note-dev")
             .local(true)
             .windows(["main", "hand-overlay", "foot-overlay", "dmnote-render"])
             .webviews(["main", "hand-overlay", "foot-overlay", "dmnote-render"])
-            .permission("impl-dm-note-allow-all"),
+            .permission("element-note-allow-all"),
         |acc, url| acc.remote((*url).to_string()),
     );
 
@@ -643,7 +643,7 @@ fn launch_macos_dock_helper() {
         .arg("--main-pid")
         .arg(std::process::id().to_string())
         .arg("--main-bundle-id")
-        .arg("io.github.kgh1113.impldmnote");
+        .arg("io.github.kgh1113.elementnote");
 
     if let Some(bundle_path) = resolve_current_bundle_path() {
         cmd.arg("--main-bundle-path").arg(bundle_path);
@@ -674,7 +674,7 @@ fn resolve_macos_dock_helper_path() -> Option<PathBuf> {
         let bundled_helper = bundle_path
             .join("Contents")
             .join("Resources")
-            .join("ImplDmNote.app");
+            .join("ElementNote.app");
         if bundled_helper.is_dir() {
             return Some(bundled_helper);
         }
@@ -682,8 +682,8 @@ fn resolve_macos_dock_helper_path() -> Option<PathBuf> {
 
     let dev_helper = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("target")
-        .join("impl-dm-note-helper")
-        .join("ImplDmNote.app");
+        .join("element-note-helper")
+        .join("ElementNote.app");
     if dev_helper.is_dir() {
         return Some(dev_helper);
     }

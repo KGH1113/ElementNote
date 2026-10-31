@@ -230,7 +230,7 @@
   },
   "keyLimiter": {
     "connecting": "얼불춤 연결 중",
-    "connected": "IMPLResourcePack 연결됨",
+    "connected": "Element 연결됨",
     "sending": "변경사항 전송 중",
     "applied": "얼불춤에 적용됨",
     "released": "키 제한 해제됨",
@@ -243,7 +243,7 @@
     "revision": "Revision",
     "lastApplied": "마지막 적용",
     "unsupportedKeys": "미지원 키",
-    "waitingDetail": "얼불춤과 ImplResourcePack 연결을 기다리고 있습니다."
+    "waitingDetail": "얼불춤과 Element 연결을 기다리고 있습니다."
   },
   "preset": {
     "import": "불러오기",
@@ -627,8 +627,8 @@
     "duplicateFontFamilyAlert": "\"{{name}}\" 폰트가 이미 등록되어 있습니다.",
     "fixedHint": "@font-face CSS를 추가할 수 있습니다."
   },
-  "implConnection": {
-    "title": "IMPLResourcePack",
+  "elementConnection": {
+    "title": "Element",
     "keyLimiter": "키 리미터 사용",
     "keyLimiterDescription": "선택한 탭의 키만 얼불춤에 입력됩니다.",
     "inGame": "얼불춤 안에 표시",
@@ -640,7 +640,7 @@
   },
   "obsModePrompt": {
     "title": "OBS 모드를 켤까요?",
-    "message": "OBS 모드를 켜면 IMPLResourcePack이 게임 화면 안에 ImplDmNote 키뷰어를 보여줘요.",
+    "message": "OBS 모드를 켜면 Element가 게임 화면 안에 ElementNote 키뷰어를 보여줘요.",
     "enable": "켜기",
     "dismiss": "무시"
   }

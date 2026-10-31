@@ -230,7 +230,7 @@
   },
   "keyLimiter": {
     "connecting": "正在连接冰与火之舞",
-    "connected": "IMPLResourcePack 已连接",
+    "connected": "Element 已连接",
     "sending": "正在发送更改",
     "applied": "已应用到冰与火之舞",
     "released": "已解除按键限制",
@@ -243,7 +243,7 @@
     "revision": "修订版本",
     "lastApplied": "上次应用",
     "unsupportedKeys": "不支持的按键",
-    "waitingDetail": "正在等待冰与火之舞和 ImplResourcePack 建立连接。"
+    "waitingDetail": "正在等待冰与火之舞和 Element 建立连接。"
   },
   "preset": {
     "import": "导入",
@@ -627,8 +627,8 @@
     "duplicateFontFamilyAlert": "\"{{name}}\" 字体已注册。",
     "fixedHint": "您可以添加 @font-face CSS。"
   },
-  "implConnection": {
-    "title": "IMPLResourcePack",
+  "elementConnection": {
+    "title": "Element",
     "keyLimiter": "启用按键限制",
     "keyLimiterDescription": "ADOFAI 只接受所选标签页中的按键。",
     "inGame": "在 ADOFAI 中显示",
@@ -640,7 +640,7 @@
   },
   "obsModePrompt": {
     "title": "要开启 OBS 模式吗？",
-    "message": "开启 OBS 模式后，IMPLResourcePack 会在游戏画面中显示 ImplDmNote 按键显示器。",
+    "message": "开启 OBS 模式后，Element 会在游戏画面中显示 ElementNote 按键显示器。",
     "enable": "开启",
     "dismiss": "忽略"
   }

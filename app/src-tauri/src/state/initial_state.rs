@@ -110,7 +110,7 @@ mod tests {
 
     fn temp_app_data_dir() -> std::path::PathBuf {
         std::env::temp_dir().join(format!(
-            "impldmnote-initial-state-test-{}",
+            "elementnote-initial-state-test-{}",
             uuid::Uuid::new_v4()
         ))
     }

@@ -289,7 +289,7 @@ export const baseKeyPositionSchema = z.object({
   // 테두리 투명도 (0~100, 없으면 100). 노트 배경 투명도와 독립
   noteBorderOpacity: z.number().int().min(0).max(100).optional(),
   noteBorderSide: z.enum(['all', 'vertical', 'horizontal']).optional(),
-  // ImplResourcePack 키 리미터에서 제외할 키. CSS className과 독립적으로 저장한다.
+  // Element 키 리미터에서 제외할 키. CSS className과 독립적으로 저장한다.
   keyLimiterExcluded: z.boolean().optional(),
   className: z.string().optional().or(z.literal('')),
   zIndex: z.number().optional(),

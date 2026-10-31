@@ -23,7 +23,7 @@ const TitleBar = (): React.ReactElement => {
       <div className="pointer-events-none flex items-center gap-[6px] text-ui-fg-muted">
         <Logo className="h-[12px] w-[12px] shrink-0" />
         <div className="select-none text-[12px] font-semibold leading-[12px] tracking-[0.06em]">
-          ImplDmNote
+          ElementNote
         </div>
       </div>
       {!isMacOS && (

@@ -6,7 +6,7 @@ import { useKeyLimiterStatusStore } from '@stores/useKeyLimiterStatusStore';
 import { useSettingsStore } from '@stores/useSettingsStore';
 import type { StatusPresentation } from './keyLimiterStatusPresentation';
 
-interface ImplConnectionModalProps {
+interface ElementConnectionModalProps {
   presentation: StatusPresentation;
   onClose: () => void;
 }
@@ -24,11 +24,11 @@ const CloseIcon = () => (
   </svg>
 );
 
-/** ImplResourcePack link: what the app sends the game, and what it applied. */
-export default function ImplConnectionModal({
+/** Element link: what the app sends the game, and what it applied. */
+export default function ElementConnectionModal({
   presentation,
   onClose,
-}: ImplConnectionModalProps) {
+}: ElementConnectionModalProps) {
   const { t, i18n } = useTranslation();
   const acknowledgement = useKeyLimiterStatusStore(
     (state) => state.lastAcknowledgement,
@@ -50,10 +50,10 @@ export default function ImplConnectionModal({
       hour12: false,
     }).format(acknowledgement.acknowledgedAt);
   }, [acknowledgement, i18n.language]);
-  // The title already names ImplResourcePack; the status line says only the state.
+  // The title already names Element; the status line says only the state.
   const status =
     presentation.labelKey === 'keyLimiter.connected'
-      ? t('implConnection.connected')
+      ? t('elementConnection.connected')
       : t(presentation.labelKey);
 
   // Optimistic: the store follows the switch at once and rolls back if the
@@ -76,26 +76,26 @@ export default function ImplConnectionModal({
     {
       setting: 'keyLimiterEnabled',
       checked: keyLimiterEnabled,
-      label: t('implConnection.keyLimiter'),
-      description: t('implConnection.keyLimiterDescription'),
+      label: t('elementConnection.keyLimiter'),
+      description: t('elementConnection.keyLimiterDescription'),
     },
     {
       setting: 'inGameViewersEnabled',
       checked: inGameViewersEnabled,
-      label: t('implConnection.inGame'),
-      description: t('implConnection.inGameDescription'),
+      label: t('elementConnection.inGame'),
+      description: t('elementConnection.inGameDescription'),
     },
   ];
 
   return (
-    <Modal onClick={onClose} ariaLabel={t('implConnection.title')}>
+    <Modal onClick={onClose} ariaLabel={t('elementConnection.title')}>
       <div
         className="dmn-connection-modal"
         onClick={(event) => event.stopPropagation()}
       >
         <header className="dmn-connection-modal__header">
           <div className="dmn-connection-modal__heading">
-            <h2>{t('implConnection.title')}</h2>
+            <h2>{t('elementConnection.title')}</h2>
             <p
               className={`dmn-connection-modal__status dmn-connection-modal__status--${presentation.tone}`}
             >
@@ -105,7 +105,7 @@ export default function ImplConnectionModal({
           <button
             type="button"
             className="dmn-connection-modal__close"
-            aria-label={t('implConnection.close')}
+            aria-label={t('elementConnection.close')}
             onClick={onClose}
           >
             <CloseIcon />
@@ -139,11 +139,11 @@ export default function ImplConnectionModal({
               </dd>
             </div>
             <div>
-              <dt>{t('implConnection.keys')}</dt>
+              <dt>{t('elementConnection.keys')}</dt>
               <dd>{acknowledgement.supportedKeys.length}</dd>
             </div>
             <div>
-              <dt>{t('implConnection.updated')}</dt>
+              <dt>{t('elementConnection.updated')}</dt>
               <dd>{appliedAt}</dd>
             </div>
           </dl>

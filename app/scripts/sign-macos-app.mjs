@@ -9,19 +9,20 @@ if (process.platform !== 'darwin') {
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const tauriDir = path.resolve(scriptDir, '..', 'src-tauri');
+const profile = process.argv.includes('--debug') ? 'debug' : 'release';
 const appPath = path.join(
   tauriDir,
   'target',
-  'release',
+  profile,
   'bundle',
   'macos',
-  'ImplDmNote.app',
+  'ElementNote.app',
 );
 const helperPath = path.join(
   appPath,
   'Contents',
   'Resources',
-  'ImplDmNote.app',
+  'ElementNote.app',
 );
 
 function runCodesign(args) {
@@ -45,14 +46,14 @@ function sign(bundlePath, identifier) {
 }
 
 if (!existsSync(appPath)) {
-  console.error(`ImplDmNote.app was not found at ${appPath}`);
+  console.error(`ElementNote.app was not found at ${appPath}`);
   process.exit(1);
 }
 
 if (existsSync(helperPath)) {
-  sign(helperPath, 'io.github.kgh1113.impldmnote.helper.dock');
+  sign(helperPath, 'io.github.kgh1113.elementnote.helper.dock');
 }
-sign(appPath, 'io.github.kgh1113.impldmnote');
+sign(appPath, 'io.github.kgh1113.elementnote');
 runCodesign(['--verify', '--deep', '--strict', '--verbose=2', appPath]);
 
-console.log('ImplDmNote.app signed with a stable local designated requirement.');
+console.log('ElementNote.app signed with a stable local designated requirement.');

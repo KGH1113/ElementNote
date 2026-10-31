@@ -6,7 +6,7 @@ import { useKeyLimiterStatusStore } from './useKeyLimiterStatusStore';
 function request(revision: number, enabled = true): KeyLimiterSyncRequest {
   return {
     schemaVersion: 2,
-    source: 'impl-dm-note',
+    source: 'element-note',
     clientVersion: '0.1.0',
     sessionId: 'session',
     revision,

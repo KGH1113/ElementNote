@@ -206,7 +206,7 @@ impl RenderService {
                 &surface.label,
                 WebviewUrl::App("render/index.html".into()),
             )
-            .title("ImplDmNote Render")
+            .title("ElementNote Render")
             .inner_size(
                 config["surfaceWidth"]
                     .as_f64()

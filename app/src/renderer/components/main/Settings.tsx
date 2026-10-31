@@ -1267,7 +1267,7 @@ const Settings = ({
               DM
             </div>
             <div>
-              <h2>ImplDmNote</h2>
+              <h2>ElementNote</h2>
               <p>Manage the key viewer and editing environment in one place.</p>
             </div>
             <div className="dmn-settings-preview__actions">
