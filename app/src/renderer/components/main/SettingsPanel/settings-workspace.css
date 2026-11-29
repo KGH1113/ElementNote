@@ -1,5 +1,10 @@
+/* Settings fill the space they are given, whatever holds them; a page with
+   little on it must not make the whole screen narrower. */
 .en-settings-workspace {
   display: grid;
+  width: 100%;
+  min-width: 0;
+  flex: 1 1 auto;
   grid-template-columns: 190px minmax(0, 1fr);
   height: 100%;
   min-height: 0;
@@ -604,4 +609,266 @@
   .en-output-help {
     min-height: 50px;
   }
+}
+
+/* Add-ons: a switch above each card, its files inside ----------------------- */
+
+.en-addon-head {
+  display: flex;
+  min-height: 32px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 2px;
+  margin-bottom: 8px;
+}
+
+.en-addon-head h3 {
+  color: var(--ui-fg-primary);
+  font-size: var(--ui-type-label-size);
+  font-weight: 600;
+  line-height: var(--ui-type-label-line);
+}
+
+.en-addon-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.en-addon-card[aria-busy] {
+  cursor: progress;
+}
+
+.en-addon-row {
+  position: relative;
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  gap: 6px;
+  padding-right: 10px;
+  border-radius: 9px;
+  transition: background-color var(--ui-motion-fast) var(--ui-ease-standard);
+}
+
+/* Only a row that is pressed as a whole (a style to use) lights up. */
+.en-addon-row:has(> button.en-addon-hit):hover {
+  background: var(--ui-fill);
+}
+
+.en-addon-row:has(> button.en-addon-hit:active) {
+  background: var(--ui-fill-active);
+}
+
+.en-addon-hit {
+  display: flex;
+  min-width: 0;
+  min-height: 52px;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: inherit;
+  text-align: left;
+}
+
+.en-settings-workspace .en-addon-hit:focus-visible {
+  outline-offset: -2px;
+}
+
+/* A radio: a ring, filled with the accent and a dot once chosen. */
+.en-addon-radio {
+  position: relative;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--ui-line-strong);
+  transition:
+    background-color var(--ui-motion-fast) var(--ui-ease-standard),
+    box-shadow var(--ui-motion-fast) var(--ui-ease-standard),
+    opacity var(--ui-motion-base) var(--ui-ease-standard);
+}
+
+.en-addon-radio::after {
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  background: #fff;
+  content: '';
+  transform: scale(0);
+  transition: transform var(--ui-motion-fast) var(--ui-ease-out);
+}
+
+[aria-checked='true'] > .en-addon-radio {
+  background: var(--ui-accent);
+  box-shadow: none;
+}
+
+[aria-checked='true'] > .en-addon-radio::after {
+  transform: scale(1);
+}
+
+.en-addon-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.en-addon-name,
+.en-addon-folder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.en-addon-name {
+  color: var(--ui-fg-primary);
+  font-size: var(--ui-type-label-size);
+  font-weight: 500;
+  line-height: var(--ui-type-label-line);
+}
+
+.en-addon-folder {
+  color: var(--ui-fg-muted);
+  font-size: var(--ui-type-caption-size);
+  line-height: var(--ui-type-caption-line);
+}
+
+.en-addon-folder[data-warning] {
+  color: var(--ui-warning);
+}
+
+/* Off, the files stay where they are and go quiet; picking one turns it on. */
+.en-addon-copy {
+  transition: opacity var(--ui-motion-base) var(--ui-ease-standard);
+}
+
+/* Keep the switch's own colour change while adding the fade. */
+.en-addon-row > .dmn-toggle-track {
+  transition:
+    background-color var(--ui-toggle-duration) var(--ui-ease-out),
+    opacity var(--ui-motion-base) var(--ui-ease-standard);
+}
+
+.en-addon-card[data-off]
+  :is(.en-addon-copy, .en-addon-radio, .en-addon-row > .dmn-toggle-track) {
+  opacity: 0.5;
+}
+
+/* Forgetting a file or removing a plugin: shown with the pointer on its row. */
+.en-addon-remove {
+  display: flex;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  color: var(--ui-fg-muted);
+  opacity: 0;
+  transition:
+    color var(--ui-motion-fast) var(--ui-ease-standard),
+    opacity var(--ui-motion-fast) var(--ui-ease-standard);
+}
+
+.en-addon-row:hover > .en-addon-remove,
+.en-addon-remove:focus-visible {
+  opacity: 1;
+}
+
+.en-addon-remove:hover {
+  color: var(--ui-fg-primary);
+}
+
+.en-addon-remove:disabled {
+  cursor: default;
+}
+
+.en-addon-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.en-addon-row + .en-addon-foot {
+  padding-top: 5px;
+  margin-top: 3px;
+  border-top: 1px solid var(--ui-line-faint);
+}
+
+.en-addon-add,
+.en-addon-reload {
+  display: inline-flex;
+  min-width: 0;
+  height: 38px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  border-radius: 9px;
+  font-size: var(--ui-type-label-size);
+  font-weight: 550;
+  white-space: nowrap;
+  transition: background-color var(--ui-motion-fast) var(--ui-ease-standard);
+}
+
+.en-addon-add {
+  color: var(--ui-accent-text);
+}
+
+.en-addon-add:hover {
+  background: var(--ui-accent-soft);
+}
+
+.en-addon-reload {
+  gap: 8px;
+  color: var(--ui-fg-secondary);
+}
+
+.en-addon-reload:hover {
+  background: var(--ui-fill);
+  color: var(--ui-fg-primary);
+}
+
+.en-addon-add:active,
+.en-addon-reload:active {
+  background: var(--ui-fill-active);
+}
+
+.en-addon-add[aria-busy],
+.en-addon-reload[aria-busy] {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.en-addon-add-icon {
+  display: flex;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: var(--ui-accent-soft);
+}
+
+.en-addon-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 2px;
+  margin-top: 8px;
+  color: var(--ui-fg-muted);
+  font-size: var(--ui-type-caption-size);
+  line-height: var(--ui-type-caption-line);
+}
+
+.en-addon-note svg {
+  flex: none;
+  color: var(--ui-warning);
 }

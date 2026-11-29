@@ -19,29 +19,18 @@ import {
   ViewerLookGroup,
 } from '@components/main/SettingsPanel/CanvasSettings';
 import { OutputSettings } from '@components/main/SettingsPanel/OutputSettings';
+import { AddOnsSettings } from '@components/main/SettingsPanel/AddOnsSettings';
 import type { ShowConfirm } from '@components/main/Modal/content/dialogs/confirm';
 import {
   RainingFrameLimitRow,
   RainingGroups,
 } from '@components/main/SettingsPanel/RainingSettings';
 import './SettingsPanel/settings-workspace.css';
-import { PluginManagerModal } from '@components/main/Modal/content/managers/PluginManagerModal';
-import { PluginDataDeleteModal } from '@components/main/Modal/content/dialogs/PluginDataDeleteModal';
 import ShortcutSettingsModal from '@components/main/Modal/content/settings/ShortcutSettingsModal';
-import { extractPluginId } from '@utils/plugin/pluginUtils';
 import { isMac } from '@utils/core/platform';
 import type { ShortcutsState } from '@src/types/settings/shortcuts';
 import type { SupportedLocale } from '@contexts/I18nContextDef';
-import type {
-  CssLoadResult,
-  JsLoadResult,
-  JsReloadResult,
-  JsRemoveResult,
-  JsPluginUpdateResult,
-  KeysResetAllResponse,
-  CustomCssHistoryEntry,
-} from '@src/types/plugin/api';
-import type { JsPlugin } from '@src/types/plugin/js';
+import type { KeysResetAllResponse } from '@src/types/plugin/api';
 import { keySoundOutputApi } from '@api/modules/resourceApi';
 import type {
   KeySoundOutputBackend,
@@ -79,17 +68,6 @@ interface SettingsProps {
   initialSection?: SettingsSection;
 }
 
-interface PluginError {
-  path?: string;
-  error: string;
-}
-
-interface PluginToDelete {
-  id: string;
-  name: string;
-  namespace: string;
-}
-
 const Settings = ({
   showAlert,
   showConfirm,
@@ -109,14 +87,6 @@ const Settings = ({
     setTrayEnabled,
     developerModeEnabled,
     setDeveloperModeEnabled,
-    useCustomCSS,
-    setUseCustomCSS,
-    setCustomCSSContent,
-    customCSSPath,
-    setCustomCSSPath,
-    useCustomJS,
-    setUseCustomJS,
-    jsPlugins,
     language,
     setLanguage,
     shortcuts,
@@ -128,20 +98,7 @@ const Settings = ({
   const [searchQuery, setSearchQuery] = useState('');
   const pageRef = useRef<HTMLElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const [isPluginModalOpen, setPluginModalOpen] = useState<boolean>(false);
-  const [isDataDeleteModalOpen, setDataDeleteModalOpen] =
-    useState<boolean>(false);
   const [isShortcutModalOpen, setShortcutModalOpen] = useState<boolean>(false);
-  const [activeSettingsPanel, setActiveSettingsPanel] = useState<
-    'plugins' | 'css' | null
-  >(null);
-  const [cssHistory, setCssHistory] = useState<CustomCssHistoryEntry[]>([]);
-  const [pluginToDelete, setPluginToDelete] = useState<PluginToDelete | null>(
-    null,
-  );
-  const [isReloadingPlugins, setIsReloadingPlugins] = useState<boolean>(false);
-  const [isAddingPlugins, setIsAddingPlugins] = useState<boolean>(false);
-  const [pendingPluginId, setPendingPluginId] = useState<string | null>(null);
 
   // 키음 출력 백엔드 (기본 장치 / ASIO) — 캐시로 초기화해 재진입 깜빡임 방지
   const [keySoundOutput, setKeySoundOutputRaw] =
@@ -270,272 +227,6 @@ const Settings = ({
       showConfirm(t('settings.restartConfirm'), apply);
     } else {
       apply();
-    }
-  };
-
-  const handleToggleCustomCSS = async (): Promise<void> => {
-    const next: boolean = !useCustomCSS;
-    setUseCustomCSS(next);
-    try {
-      await window.api.css.toggle(next);
-    } catch (error) {
-      console.error('Failed to toggle custom CSS', error);
-      setUseCustomCSS(!next);
-      showAlert(t('settingsWorkspace.changeFailed'));
-    }
-  };
-
-  const handleLoadCustomCSS = async (): Promise<void> => {
-    if (!useCustomCSS) return;
-    try {
-      const result: CssLoadResult = await window.api.css.load();
-      if (result.success) {
-        if (result.content) setCustomCSSContent(result.content);
-        if (result.path) setCustomCSSPath(result.path);
-        setCssHistory(await window.api.css.history.list());
-        showAlert?.(t('settings.cssLoaded'));
-      } else {
-        const message: string = result.error
-          ? `${t('settings.cssLoadFailed')}${result.error}`
-          : t('settings.cssLoadFailed');
-        showAlert?.(message);
-      }
-    } catch (error) {
-      console.error('Failed to load custom CSS', error);
-      showAlert?.(`${t('settings.cssLoadFailed')}${error}`);
-    }
-  };
-
-  useEffect(() => {
-    if (activeSettingsPanel !== 'css') return;
-    window.api.css.history.list().then(setCssHistory).catch(console.error);
-  }, [activeSettingsPanel]);
-
-  const activateCssHistory = async (path: string) => {
-    const result = await window.api.css.history.activate(path);
-    if (!result.success || !result.css) {
-      showAlert?.(result.error ?? t('settings.cssLoadFailed'));
-      return;
-    }
-    setCustomCSSContent(result.css.content);
-    setCustomCSSPath(result.css.path ?? null);
-    setCssHistory(await window.api.css.history.list());
-  };
-
-  const handleToggleCustomJS = async (): Promise<void> => {
-    const next: boolean = !useCustomJS;
-    setUseCustomJS(next);
-    try {
-      await window.api.js.toggle(next);
-    } catch (error) {
-      console.error('Failed to toggle custom JS', error);
-      setUseCustomJS(!next);
-      showAlert(t('settingsWorkspace.changeFailed'));
-    }
-  };
-
-  const formatPluginErrors = (errors: PluginError[] = []): string =>
-    errors.map((item) => `${item.path ?? 'unknown'}: ${item.error}`).join('\n');
-
-  const canReloadPlugins: boolean = jsPlugins.some(
-    (plugin: JsPlugin) => plugin.path,
-  );
-
-  const handleReloadPlugins = async (): Promise<void> => {
-    if (isReloadingPlugins) return;
-    if (jsPlugins.length === 0) {
-      showAlert?.(t('settings.jsReloadNoPlugins'));
-      return;
-    }
-    const startTime: number = performance.now();
-    setIsReloadingPlugins(true);
-    try {
-      const result: JsReloadResult = await window.api.js.reload();
-      const updated: JsPlugin[] = result.updated ?? [];
-      const errors: PluginError[] = result.errors ?? [];
-
-      if (errors.length && updated.length) {
-        showAlert?.(
-          `${t('settings.jsReloadPartial', {
-            count: updated.length,
-          })}\n${formatPluginErrors(errors)}`,
-        );
-      } else if (errors.length) {
-        showAlert?.(
-          `${t('settings.jsReloadFailed')}\n${formatPluginErrors(errors)}`,
-        );
-      } else if (updated.length) {
-        showAlert?.(t('settings.jsReloadSuccess', { count: updated.length }));
-      } else {
-        showAlert?.(t('settings.jsReloadNoChanges'));
-      }
-    } catch (error) {
-      console.error('Failed to reload JS plugins', error);
-      showAlert?.(`${t('settings.jsReloadFailed')}${error}`);
-    } finally {
-      const elapsed: number = performance.now() - startTime;
-      const MIN_SPINNER_MS = 250;
-      if (elapsed < MIN_SPINNER_MS) {
-        setTimeout(
-          () => setIsReloadingPlugins(false),
-          MIN_SPINNER_MS - elapsed,
-        );
-      } else {
-        setIsReloadingPlugins(false);
-      }
-    }
-  };
-
-  const handleOpenPluginModal = (): void => {
-    setPluginModalOpen(true);
-  };
-
-  const handleClosePluginModal = (): void => {
-    setPluginModalOpen(false);
-  };
-
-  const handleAddPlugins = async (): Promise<void> => {
-    if (isAddingPlugins) return;
-    setIsAddingPlugins(true);
-    try {
-      const result: JsLoadResult = await window.api.js.load();
-      if (!result) return;
-      const added: JsPlugin[] = result.added ?? [];
-      const errors: PluginError[] = result.errors ?? [];
-
-      if (errors.length && added.length) {
-        showAlert?.(
-          `${t('settings.jsAddPartial', {
-            count: added.length,
-          })}\n${formatPluginErrors(errors)}`,
-        );
-      } else if (errors.length) {
-        showAlert?.(
-          `${t('settings.jsAddFailed')}\n${formatPluginErrors(errors)}`,
-        );
-      } else if (added.length) {
-        showAlert?.(t('settings.jsAddSuccess', { count: added.length }));
-      }
-    } catch (error) {
-      console.error('Failed to add JS plugins', error);
-      showAlert?.(`${t('settings.jsAddFailed')}${error}`);
-    } finally {
-      setIsAddingPlugins(false);
-    }
-  };
-
-  const handlePluginToggle = async (
-    pluginId: string,
-    nextState: boolean,
-  ): Promise<void> => {
-    if (pendingPluginId) return;
-    setPendingPluginId(pluginId);
-    try {
-      const result: JsPluginUpdateResult = await window.api.js.setPluginEnabled(
-        pluginId,
-        nextState,
-      );
-      if (!result.success) {
-        showAlert?.(t('settings.jsPluginToggleFailed'));
-      }
-    } catch (error) {
-      console.error('Failed to toggle JS plugin', error);
-      showAlert?.(t('settings.jsPluginToggleFailed'));
-    } finally {
-      setPendingPluginId(null);
-    }
-  };
-
-  const handlePluginRemove = async (pluginId: string): Promise<void> => {
-    if (pendingPluginId) return;
-
-    const plugin: JsPlugin | undefined = jsPlugins.find(
-      (p: JsPlugin) => p.id === pluginId,
-    );
-    if (!plugin) return;
-
-    try {
-      // 실제 플러그인 네임스페이스 추출 (@id 또는 파일명 기반)
-      const pluginNamespace: string = extractPluginId(
-        plugin.content,
-        plugin.name,
-      );
-
-      // 네임스페이스를 prefix로 사용하는 데이터가 있는지 확인
-      // 백엔드에서 자동으로 "plugin_data_" 를 붙이므로 순수 네임스페이스만 전달
-      const hasData: boolean =
-        await window.api.plugin.storage.hasData(pluginNamespace);
-      console.warn(
-        '[PluginRemove] namespace=',
-        pluginNamespace,
-        'hasData=',
-        hasData,
-      );
-
-      if (hasData) {
-        setPluginToDelete({
-          id: pluginId,
-          name: plugin.name,
-          namespace: pluginNamespace,
-        });
-        setDataDeleteModalOpen(true);
-      } else {
-        await removePluginOnly(pluginId);
-      }
-    } catch (error) {
-      console.error('Failed to check plugin data', error);
-      showAlert?.(t('settings.jsPluginRemoveFailed'));
-    }
-  };
-
-  const removePluginOnly = async (pluginId: string): Promise<void> => {
-    setPendingPluginId(pluginId);
-    try {
-      const result: JsRemoveResult = await window.api.js.remove(pluginId);
-      if (!result.success) {
-        showAlert?.(t('settings.jsPluginRemoveFailed'));
-      }
-    } catch (error) {
-      console.error('Failed to remove JS plugin', error);
-      showAlert?.(t('settings.jsPluginRemoveFailed'));
-    } finally {
-      setPendingPluginId(null);
-      setDataDeleteModalOpen(false);
-      setPluginToDelete(null);
-    }
-  };
-
-  const removePluginWithData = async (pluginId: string): Promise<void> => {
-    setPendingPluginId(pluginId);
-    try {
-      const plugin: JsPlugin | undefined = jsPlugins.find(
-        (p: JsPlugin) => p.id === pluginId,
-      );
-      if (!plugin) {
-        throw new Error('Plugin not found');
-      }
-
-      // 실제 네임스페이스를 다시 추출
-      const pluginNamespace: string = extractPluginId(
-        plugin.content,
-        plugin.name,
-      );
-
-      // 1) 먼저 플러그인 제거 → 클린업이 실행되며 일부 플러그인은 저장을 시도할 수 있음
-      const result: JsRemoveResult = await window.api.js.remove(pluginId);
-      if (!result.success) {
-        showAlert?.(t('settings.jsPluginRemoveFailed'));
-      }
-
-      // 2) 그 다음 스토리지 정리 → 클린업 중 재생성된 값까지 함께 제거
-      await window.api.plugin.storage.clearByPrefix(pluginNamespace);
-    } catch (error) {
-      console.error('Failed to remove JS plugin with data', error);
-      showAlert?.(t('settings.jsPluginRemoveFailed'));
-    } finally {
-      setPendingPluginId(null);
-      setDataDeleteModalOpen(false);
-      setPluginToDelete(null);
     }
   };
 
@@ -681,7 +372,6 @@ const Settings = ({
   const isSearching = searchQuery.trim().length > 0;
   const navigate = (section: SettingsSection) => {
     setActiveSection(section);
-    setActiveSettingsPanel(null);
     setSearchQuery('');
     pageRef.current?.scrollTo({ top: 0 });
     headingRef.current?.focus({ preventScroll: true });
@@ -723,7 +413,6 @@ const Settings = ({
           placeholder={t('settingsWorkspace.search')}
           onChange={(event) => {
             setSearchQuery(event.target.value);
-            setActiveSettingsPanel(null);
             pageRef.current?.scrollTo({ top: 0 });
           }}
           onKeyDown={(event) => {
@@ -772,33 +461,12 @@ const Settings = ({
         aria-label={sectionTitle}
       >
         <div className="en-settings-page-inner">
-          {activeSettingsPanel && (
-            <Button
-              className="en-settings-back"
-              variant="ghost"
-              onClick={() => setActiveSettingsPanel(null)}
-            >
-              ← {sectionTitle}
-            </Button>
-          )}
           <header>
             <h2 ref={headingRef} tabIndex={-1}>
-              {isSearching
-                ? t('settingsWorkspace.results')
-                : activeSettingsPanel === 'css'
-                  ? t('settingsWorkspace.css')
-                  : activeSettingsPanel === 'plugins'
-                    ? t('settingsWorkspace.plugins')
-                    : sectionTitle}
+              {isSearching ? t('settingsWorkspace.results') : sectionTitle}
             </h2>
             <p className="en-settings-help">
-              {isSearching
-                ? t('settingsWorkspace.resultsHelp')
-                : activeSettingsPanel === 'css'
-                  ? t('settingsWorkspace.cssHelp')
-                  : activeSettingsPanel === 'plugins'
-                    ? t('settingsWorkspace.pluginsHelp')
-                    : sectionHelp}
+              {isSearching ? t('settingsWorkspace.resultsHelp') : sectionHelp}
             </p>
           </header>
           {isSearching ? (
@@ -827,115 +495,6 @@ const Settings = ({
                 ))
               )}
             </div>
-          ) : activeSettingsPanel === 'css' ? (
-            <section className="en-settings-group">
-              <SettingToggleRow
-                label={t('settingsWorkspace.cssSwitch')}
-                description={t('settingsWorkspace.cssHelp')}
-                checked={useCustomCSS}
-                onToggle={handleToggleCustomCSS}
-              />
-              <p className="en-settings-status">
-                {customCSSPath || t('settings.noCssFile')}
-              </p>
-              {!useCustomCSS && (
-                <p className="en-settings-help">
-                  {t('settingsWorkspace.cssOff')}
-                </p>
-              )}
-              <div className="en-settings-actions">
-                <Button
-                  variant="primary"
-                  disabled={!useCustomCSS}
-                  onClick={handleLoadCustomCSS}
-                >
-                  {t('settings.loadCss')}
-                </Button>
-              </div>
-              {cssHistory.length > 0 && (
-                <fieldset
-                  disabled={!useCustomCSS}
-                  className={!useCustomCSS ? 'en-settings-disabled' : ''}
-                >
-                  <legend className="en-settings-help">
-                    {t('settings.cssHistory')}
-                  </legend>
-                  {cssHistory.map((entry) => (
-                    <SettingRow
-                      key={entry.path}
-                      label={entry.path.split(/[/\\]/).pop()}
-                      description={entry.path}
-                    >
-                      <div className="en-settings-actions">
-                        <Button
-                          size="sm"
-                          onClick={() => void activateCssHistory(entry.path)}
-                        >
-                          {t('settingsWorkspace.useFile')}
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={async () => {
-                            await window.api.css.history.remove(entry.path);
-                            setCssHistory(await window.api.css.history.list());
-                          }}
-                        >
-                          {t('tabCss.remove')}
-                        </Button>
-                      </div>
-                    </SettingRow>
-                  ))}
-                </fieldset>
-              )}
-            </section>
-          ) : activeSettingsPanel === 'plugins' ? (
-            <section className="en-settings-group">
-              <SettingToggleRow
-                label={t('settingsWorkspace.pluginsSwitch')}
-                description={t('settingsWorkspace.pluginsHelp')}
-                checked={useCustomJS}
-                onToggle={handleToggleCustomJS}
-              />
-              {!useCustomJS && (
-                <p className="en-settings-status">
-                  {t('settingsWorkspace.pluginsOff')}
-                </p>
-              )}
-              {jsPlugins.length === 0 ? (
-                <p className="en-settings-help">
-                  {t('settings.jsReloadNoPlugins')}
-                </p>
-              ) : (
-                jsPlugins.map((plugin) => (
-                  <SettingToggleRow
-                    key={plugin.id}
-                    label={plugin.name}
-                    description={plugin.path || plugin.id}
-                    checked={plugin.enabled}
-                    disabled={!useCustomJS || pendingPluginId !== null}
-                    onToggle={() =>
-                      void handlePluginToggle(plugin.id, !plugin.enabled)
-                    }
-                  />
-                ))
-              )}
-              <div className="en-settings-actions">
-                <Button
-                  disabled={!useCustomJS || !canReloadPlugins}
-                  loading={isReloadingPlugins}
-                  onClick={() => void handleReloadPlugins()}
-                >
-                  {t('settings.reloadPlugins')}
-                </Button>
-                <Button variant="primary" onClick={handleOpenPluginModal}>
-                  {t('settings.managePlugins')}
-                </Button>
-              </div>
-              <p className="en-settings-help">
-                {t('settings.pluginSecurityWarning')}
-              </p>
-            </section>
           ) : (
             <>
               {activeSection === 'outputs' && (
@@ -1056,24 +615,7 @@ const Settings = ({
                 </section>
               )}
               {activeSection === 'extensions' && (
-                <section className="en-settings-group">
-                  <SettingRow
-                    label={t('settingsWorkspace.css')}
-                    description={t('settingsWorkspace.cssHelp')}
-                  >
-                    <Button onClick={() => setActiveSettingsPanel('css')}>
-                      {t('settings.configure')}
-                    </Button>
-                  </SettingRow>
-                  <SettingRow
-                    label={t('settingsWorkspace.plugins')}
-                    description={t('settingsWorkspace.pluginsHelp')}
-                  >
-                    <Button onClick={() => setActiveSettingsPanel('plugins')}>
-                      {t('settings.managePlugins')}
-                    </Button>
-                  </SettingRow>
-                </section>
+                <AddOnsSettings showAlert={showAlert} />
               )}
               {activeSection === 'advanced' && (
                 <>
@@ -1115,34 +657,6 @@ const Settings = ({
           )}
         </div>
       </section>
-      {isPluginModalOpen && (
-        <PluginManagerModal
-          isOpen={isPluginModalOpen}
-          onClose={handleClosePluginModal}
-          onAdd={handleAddPlugins}
-          onToggle={handlePluginToggle}
-          onRemove={handlePluginRemove}
-          plugins={jsPlugins}
-          isAdding={isAddingPlugins}
-          pendingPluginAction={
-            pendingPluginId ? { id: pendingPluginId, op: 'toggle' } : null
-          }
-          t={t}
-        />
-      )}
-      {isDataDeleteModalOpen && pluginToDelete && (
-        <PluginDataDeleteModal
-          isOpen={isDataDeleteModalOpen}
-          onClose={() => {
-            setDataDeleteModalOpen(false);
-            setPluginToDelete(null);
-          }}
-          onDeleteWithData={() => removePluginWithData(pluginToDelete.id)}
-          onDeletePluginOnly={() => removePluginOnly(pluginToDelete.id)}
-          pluginName={pluginToDelete.name}
-          t={t}
-        />
-      )}
       {isShortcutModalOpen && (
         <ShortcutSettingsModal
           isOpen={isShortcutModalOpen}

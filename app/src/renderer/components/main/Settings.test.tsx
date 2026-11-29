@@ -24,9 +24,6 @@ vi.mock('@contexts/useTranslation', () => ({
 }));
 vi.mock('@utils/core/platform', () => ({ isMac: () => false }));
 vi.mock('@components/main/common/Dropdown', () => ({ default: () => null }));
-vi.mock('@components/main/Modal/content/managers/PluginManagerModal', () => ({
-  PluginManagerModal: () => null,
-}));
 vi.mock('@components/main/Modal/content/dialogs/PluginDataDeleteModal', () => ({
   PluginDataDeleteModal: () => null,
 }));
@@ -385,21 +382,112 @@ describe('settings workspace', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps CSS file controls unavailable until appearance files are on', async () => {
+  /** Add-ons, with the app's CSS and plugin calls replaced by spies. */
+  const openAddOns = async () => {
+    const css = {
+      history: {
+        list: vi.fn(async () => [
+          { path: '/styles/theme.css', lastUsedAt: 2, status: 'available' },
+          { path: '/styles/gone.css', lastUsedAt: 1, status: 'missing' },
+        ]),
+        activate: vi.fn(async (path: string) => ({
+          success: true,
+          css: { path, content: 'a {}' },
+        })),
+        remove: vi.fn(async () => ({ success: true })),
+      },
+      toggle: vi.fn(async (enabled: boolean) => ({ enabled })),
+      load: vi.fn(async () => ({ success: false })),
+    };
+    const js = {
+      toggle: vi.fn(async (enabled: boolean) => ({ enabled })),
+      setPluginEnabled: vi.fn(async () => ({ success: true })),
+      load: vi.fn(async () => ({ success: true, added: [] })),
+      reload: vi.fn(async () => ({ updated: [] })),
+    };
+    Object.assign(window.api, { css, js });
     await act(async () => button('settingsWorkspace.extensions').click());
-    await act(async () => button('settings.configure').click());
-    expect(button('settings.loadCss').disabled).toBe(true);
-    expect(button('settingsWorkspace.useFile').matches(':disabled')).toBe(true);
-    expect(container.textContent).toContain('settingsWorkspace.cssOff');
-    await act(async () => button('← settingsWorkspace.extensions').click());
-    expect(container.textContent).toContain('settingsWorkspace.pluginsHelp');
+    return { css, js };
+  };
+  const file = (path: string) =>
+    container.querySelector<HTMLButtonElement>(
+      `[role="radio"][title="${path}"]`,
+    )!;
+
+  it('uses and manages styles and plugins on the Add-ons page itself', async () => {
+    await openAddOns();
+    expect(container.querySelector('.en-settings-back')).toBeNull();
+    expect(button('settings.configure')).toBeUndefined();
+    expect(toggle('settingsWorkspace.css')).not.toBeNull();
+    expect(toggle('settingsWorkspace.plugins')).not.toBeNull();
+    expect(toggle('One plugin')).not.toBeNull();
+    // Each style is a choice of one, named by its file and its folder.
+    expect(file('/styles/theme.css').textContent).toBe('theme.css/styles');
+    expect(file('/styles/gone.css').textContent).toBe(
+      'gone.csssettingsWorkspace.fileMissing',
+    );
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
   });
 
-  it('disables individual add-ons while the add-on master is off', async () => {
-    await act(async () => button('settingsWorkspace.extensions').click());
-    await act(async () => button('settings.managePlugins').click());
-    expect(toggle('One plugin').disabled).toBe(true);
-    expect(button('settings.reloadPlugins').disabled).toBe(true);
-    expect(container.textContent).toContain('settingsWorkspace.pluginsOff');
+  it('turns styles on when a file is picked while they are off', async () => {
+    useSettingsStore.setState({ customCSSPath: '/styles/gone.css' });
+    const { css } = await openAddOns();
+    // Off, the files stay usable: they are quiet, not disabled.
+    expect(
+      container
+        .querySelector('[data-addon="css"] .en-addon-card')
+        ?.hasAttribute('data-off'),
+    ).toBe(true);
+    expect(file('/styles/theme.css').disabled).toBe(false);
+    await act(async () => file('/styles/theme.css').click());
+    expect(css.history.activate).toHaveBeenCalledWith('/styles/theme.css');
+    expect(css.toggle).toHaveBeenCalledWith(true);
+    expect(useSettingsStore.getState().customCSSPath).toBe('/styles/theme.css');
+    expect(useSettingsStore.getState().useCustomCSS).toBe(true);
+  });
+
+  it('says what to do when a CSS file cannot be used, and nothing on cancel', async () => {
+    const { css } = await openAddOns();
+    await act(async () => button('settings.loadCss').click());
+    expect(showAlert).not.toHaveBeenCalled();
+    css.load.mockResolvedValueOnce({
+      success: false,
+      error: 'TOO_LARGE',
+    } as never);
+    await act(async () => button('settings.loadCss').click());
+    expect(showAlert).toHaveBeenCalledWith('settingsWorkspace.cssTooLarge');
+    expect(css.toggle).not.toHaveBeenCalled();
+  });
+
+  it('turns plugins on when one is switched on while they are off', async () => {
+    useSettingsStore.setState({
+      jsPlugins: [
+        {
+          id: 'one',
+          name: 'One plugin',
+          path: '/one.js',
+          content: '',
+          enabled: false,
+        },
+      ],
+    });
+    const { js } = await openAddOns();
+    expect(toggle('One plugin').disabled).toBe(false);
+    await act(async () => toggle('One plugin').click());
+    expect(js.setPluginEnabled).toHaveBeenCalledWith('one', true);
+    expect(js.toggle).toHaveBeenCalledWith(true);
+  });
+
+  it('turns plugins on when a plugin is added while they are off', async () => {
+    const { js } = await openAddOns();
+    js.load.mockResolvedValueOnce({
+      success: true,
+      added: [
+        { id: 'two', name: 'Two', path: '/two.js', content: '', enabled: true },
+      ],
+    } as never);
+    await act(async () => button('settingsWorkspace.addPlugin').click());
+    expect(js.toggle).toHaveBeenCalledWith(true);
+    expect(showAlert).not.toHaveBeenCalled();
   });
 });

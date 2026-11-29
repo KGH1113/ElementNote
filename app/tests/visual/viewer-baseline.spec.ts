@@ -1003,23 +1003,26 @@ test('settings categories lead to short pages and add-on management', async ({
     page.getByRole('textbox', { name: 'Raining frame limit' }),
   ).toBeVisible();
 
+  // Styles and plugins are used and managed on the Add-ons page itself:
+  // no page to go into and no dialog to open.
   await page.getByRole('button', { name: 'Add-ons', exact: true }).click();
-  await page.getByRole('button', { name: /manage plugins/i }).click();
   const content = page.locator('.en-settings-page');
   await expect(
-    content.getByRole('heading', { name: 'Add-on features', exact: true }),
+    content.getByRole('switch', { name: 'Styles (CSS)', exact: true }),
   ).toBeVisible();
-  await expect(content.getByText('Input Meter', { exact: true })).toBeVisible();
-  await expect(root).toHaveScreenshot('shell-settings-plugins.png');
-
-  await content
-    .getByRole('button', { name: /manage plugins|플러그인/i })
-    .click();
-  await expect(page.getByRole('dialog')).toBeVisible();
-  await expect(page.locator('.dmn-manager-surface')).toBeVisible();
-  await expect(page.locator('body')).toHaveScreenshot(
-    'shell-plugin-manager.png',
-  );
+  await expect(
+    content.getByRole('radio', { name: /viewer\.css/ }),
+  ).toHaveAttribute('aria-checked', 'true');
+  await expect(
+    content.getByRole('switch', { name: 'Plugins (JS)', exact: true }),
+  ).toBeVisible();
+  await expect(
+    content.getByRole('switch', { name: 'Input Meter', exact: true }),
+  ).toBeVisible();
+  await expect(
+    content.getByRole('button', { name: /configure|manage plugins/i }),
+  ).toHaveCount(0);
+  await expect(root).toHaveScreenshot('shell-settings-addons.png');
 });
 
 test('font and sound managers share the management surface', async ({
@@ -1112,16 +1115,14 @@ test('settings navigation and detail controls remain reachable in a narrow viewp
   );
 
   await page.getByRole('button', { name: 'Add-ons', exact: true }).click();
-  await page.getByRole('button', { name: 'Configure', exact: true }).click();
-  await expect(
-    page.getByRole('heading', { name: 'Appearance files (CSS)', exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole('switch', { name: 'Use appearance files', exact: true }),
-  ).toBeVisible();
-  await page.getByRole('button', { name: '← Add-ons', exact: true }).click();
   await expect(
     page.getByRole('heading', { name: 'Add-ons', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Styles (CSS)', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('switch', { name: 'Styles (CSS)', exact: true }),
   ).toBeVisible();
 
   await page
