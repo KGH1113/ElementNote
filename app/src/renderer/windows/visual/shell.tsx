@@ -42,8 +42,13 @@ const setupTauriFixture = (): void => {
         token: 'fixture',
       };
     }
-    if (command === 'css_history_get' || command === 'counter_animation_list')
-      return [];
+    if (command === 'css_history_get') {
+      return [
+        { path: '/fixtures/viewer.css', lastUsedAt: 2, status: 'available' },
+        { path: '/fixtures/neon.css', lastUsedAt: 1, status: 'available' },
+      ];
+    }
+    if (command === 'counter_animation_list') return [];
     if (command === 'key_sound_list_output_devices') {
       return { defaultDevice: true, asio: ['Fixture ASIO'] };
     }
