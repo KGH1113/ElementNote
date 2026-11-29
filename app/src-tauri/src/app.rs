@@ -25,6 +25,8 @@ use state::{AppState, AppStore, PANEL_LABEL};
 const INTERACTION_BENCHMARK_ENV: &str = "DMN_INTERACTION_WEBVIEW_BENCHMARK";
 
 pub(crate) mod main_window;
+#[cfg(any(target_os = "windows", test))]
+pub(crate) mod webview_runtime;
 
 fn is_interaction_benchmark_mode() -> bool {
     std::env::var_os(INTERACTION_BENCHMARK_ENV).is_some()
@@ -70,6 +72,17 @@ pub fn run() {
     let context = tauri::generate_context!();
     if let Err(err) = setup_logging(&context.config().identifier) {
         eprintln!("Failed to initialize logging: {err}");
+    }
+
+    #[cfg(target_os = "windows")]
+    if !webview_runtime::is_installed() {
+        log::error!("the WebView2 Runtime is missing, so ElementNote cannot open its windows");
+        let korean = webview_runtime::speaks_korean(
+            saved_store_text("language").as_deref(),
+            webview_runtime::system_is_korean(),
+        );
+        webview_runtime::offer_installer(&webview_runtime::MissingRuntimeMessage::new(korean));
+        return;
     }
 
     let launch = LaunchContext::from_args(std::env::args());
@@ -505,14 +518,7 @@ fn apply_webview2_additional_args(arg: &str) {
 /// store.json에서 렌더러 설정(angleMode)을 읽어 WebView2 플래그로 적용
 #[cfg(target_os = "windows")]
 fn apply_renderer_settings() {
-    // Tauri 초기화 전 — 경로 직접 탐색
-    let store_path = get_store_path();
-
-    let angle_mode = if let Some(path) = store_path {
-        read_angle_mode_from_store(&path).unwrap_or_else(models::default_angle_mode)
-    } else {
-        models::default_angle_mode()
-    };
+    let angle_mode = saved_store_text("angleMode").unwrap_or_else(models::default_angle_mode);
 
     // ANGLE 백엔드 또는 Skia 렌더러 설정 적용
     match angle_mode.as_str() {
@@ -547,12 +553,12 @@ fn get_store_path() -> Option<PathBuf> {
     })
 }
 
-/// store.json에서 angleMode 값 읽기
+/// A saved text setting, read straight from store.json before Tauri starts
 #[cfg(target_os = "windows")]
-fn read_angle_mode_from_store(path: &PathBuf) -> Option<String> {
-    let content = fs::read_to_string(path).ok()?;
+fn saved_store_text(key: &str) -> Option<String> {
+    let content = fs::read_to_string(get_store_path()?).ok()?;
     let json: serde_json::Value = serde_json::from_str(&content).ok()?;
-    json.get("angleMode")
+    json.get(key)
         .and_then(|v| v.as_str())
         .map(|s| s.to_string())
 }
