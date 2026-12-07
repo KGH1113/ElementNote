@@ -203,7 +203,7 @@ mod tests {
                 ]
             );
             assert_eq!(data.selected_viewer_tabs.hand, "hand-16k");
-            assert_eq!(data.selected_viewer_tabs.foot, "foot-0k");
+            assert_eq!(data.selected_viewer_tabs.foot, "foot-4k");
             assert_eq!(data.selected_key_type, "hand-16k");
         });
     }

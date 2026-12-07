@@ -1,15 +1,16 @@
-//! Keys another program picked for a hand key viewer before ElementNote ran.
+//! Key viewer choices another program made before ElementNote ran.
 //!
 //! ADOFAI Mod Manager's welcome lets a new player choose their keys right
 //! after installing Element, when ElementNote has never started and has no
 //! store yet. It writes `pending-keys.json` into ElementNote's data folder:
 //!
 //! ```json
-//! { "tab": "hand-16k", "keys": ["TAB", "1", "2", "E", ...] }
+//! { "tab": "hand-10k", "keys": ["TAB", "1", "2", "E", ...], "foot": "foot-0k" }
 //! ```
 //!
-//! The next start puts those keys into that tab, shows that tab, and then
-//! removes the file, so it applies once whether the store is new or old.
+//! The next start puts those keys into that hand tab and shows it, shows the
+//! `foot` tab if one is given, and then removes the file, so it applies once
+//! whether the store is new or old.
 
 use std::{fs, path::Path};
 
@@ -23,12 +24,23 @@ pub(crate) const PENDING_KEYS_FILE: &str = "pending-keys.json";
 struct PendingKeys {
     tab: String,
     keys: Vec<String>,
+    /// The foot tab to show; its keys stay as they are.
+    #[serde(default)]
+    foot: Option<String>,
 }
 
-/// Applies the waiting keys to `state`. Returns true when the state changed.
+fn has_tab(state: &AppStoreData, id: &str, kind: KeyViewerKind) -> bool {
+    state
+        .custom_tabs
+        .iter()
+        .any(|tab| tab.id == id && tab.viewer_kind == kind)
+}
+
+/// Applies the waiting choices to `state`. Returns true when the state changed.
 ///
-/// A file that can't be used is logged and left for [`remove_pending_keys`]
-/// to delete, so a bad file never blocks the next start.
+/// The hand keys and the foot tab are checked on their own, so a part that
+/// doesn't fit is logged and skipped without dropping the other. The file is
+/// left for [`remove_pending_keys`] to delete, so it never blocks the next start.
 pub(crate) fn apply_pending_keys(dir: &Path, state: &mut AppStoreData) -> bool {
     let path = dir.join(PENDING_KEYS_FILE);
     let Ok(content) = fs::read(&path) else {
@@ -41,31 +53,39 @@ pub(crate) fn apply_pending_keys(dir: &Path, state: &mut AppStoreData) -> bool {
             return false;
         }
     };
-    let is_hand_tab = state
-        .custom_tabs
-        .iter()
-        .any(|tab| tab.id == pending.tab && tab.viewer_kind == KeyViewerKind::Hand);
+    let mut changed = false;
     let slots = state.key_positions.get(&pending.tab).map_or(0, Vec::len);
     let usable = pending
         .keys
         .iter()
         .all(|key| !key.trim().is_empty() && key.trim() == key);
-    if !is_hand_tab || slots != pending.keys.len() || !usable {
+    if has_tab(state, &pending.tab, KeyViewerKind::Hand) && slots == pending.keys.len() && usable {
+        state.keys.insert(
+            pending.tab.clone(),
+            pending.keys.into_iter().map(KeySlot::Single).collect(),
+        );
+        state.selected_viewer_tabs.hand = pending.tab.clone();
+        state.selected_key_type = pending.tab;
+        changed = true;
+    } else {
         log::warn!(
-            "[Store] Ignored {PENDING_KEYS_FILE}: {} keys for tab {:?}, which has {slots} keys",
+            "[Store] Ignored the keys in {PENDING_KEYS_FILE}: {} keys for tab {:?}, which has {slots} keys",
             pending.keys.len(),
             pending.tab
         );
-        return false;
     }
-    state.keys.insert(
-        pending.tab.clone(),
-        pending.keys.into_iter().map(KeySlot::Single).collect(),
-    );
-    state.selected_viewer_tabs.hand = pending.tab.clone();
-    state.selected_key_type = pending.tab;
-    log::info!("[Store] Applied keys from {PENDING_KEYS_FILE}");
-    true
+    if let Some(foot) = pending.foot {
+        if has_tab(state, &foot, KeyViewerKind::Foot) {
+            state.selected_viewer_tabs.foot = foot;
+            changed = true;
+        } else {
+            log::warn!("[Store] Ignored the foot tab {foot:?} in {PENDING_KEYS_FILE}");
+        }
+    }
+    if changed {
+        log::info!("[Store] Applied {PENDING_KEYS_FILE}");
+    }
+    changed
 }
 
 /// Deletes the file once the store that holds its keys has been saved.
@@ -108,6 +128,38 @@ mod tests {
         assert_eq!(keys(&state, "hand-8k")[0], "TAB");
         remove_pending_keys(dir.path());
         assert!(!dir.path().join(PENDING_KEYS_FILE).exists());
+    }
+
+    #[test]
+    fn shows_the_foot_tab_it_names_and_skips_one_that_is_not_a_foot_tab() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut state = fresh(dir.path());
+        assert_eq!(state.selected_viewer_tabs.foot, "foot-4k");
+        write(
+            dir.path(),
+            r#"{"tab":"hand-4k","keys":["D","F","J","K"],"foot":"foot-0k"}"#,
+        );
+        assert!(apply_pending_keys(dir.path(), &mut state));
+        assert_eq!(state.selected_viewer_tabs.foot, "foot-0k");
+        assert_eq!(keys(&state, "foot-4k"), ["F8", "F7", "F4", "F3"]);
+
+        // A bad foot tab doesn't stop the hand keys, and bad hand keys don't stop the foot tab.
+        let mut state = fresh(dir.path());
+        write(
+            dir.path(),
+            r#"{"tab":"hand-4k","keys":["D","F","J","K"],"foot":"hand-8k"}"#,
+        );
+        assert!(apply_pending_keys(dir.path(), &mut state));
+        assert_eq!(state.selected_viewer_tabs.hand, "hand-4k");
+        assert_eq!(state.selected_viewer_tabs.foot, "foot-4k");
+        let mut state = fresh(dir.path());
+        write(
+            dir.path(),
+            r#"{"tab":"hand-4k","keys":["D"],"foot":"foot-0k"}"#,
+        );
+        assert!(apply_pending_keys(dir.path(), &mut state));
+        assert_eq!(state.selected_viewer_tabs.hand, "hand-16k");
+        assert_eq!(state.selected_viewer_tabs.foot, "foot-0k");
     }
 
     #[test]
