@@ -12,6 +12,7 @@ pub(crate) mod history;
 pub(crate) mod initial_state;
 pub(crate) mod migration;
 pub(crate) mod native_element_id;
+pub(crate) mod pending_keys;
 pub(crate) mod plugin;
 pub mod store;
 pub(crate) mod tab_metadata;

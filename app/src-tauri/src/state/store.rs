@@ -342,6 +342,9 @@ impl AppStore {
             needs_persist = true;
         }
 
+        // Keys chosen elsewhere (ADOFAI Mod Manager's welcome) before this start.
+        needs_persist |= super::pending_keys::apply_pending_keys(dir, &mut state);
+
         warn_unresolved_asset_references(dir, &state);
 
         if needs_persist && had_existing_default_store && !skip_asset_sweep {
@@ -363,6 +366,7 @@ impl AppStore {
         if needs_persist || !path.exists() {
             store.persist_current()?;
         }
+        super::pending_keys::remove_pending_keys(dir);
 
         // macOS: WKWebView Metal 설정 강제 적용
         #[cfg(target_os = "macos")]
