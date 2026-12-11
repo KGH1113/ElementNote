@@ -44,7 +44,9 @@ pub async fn profile_key_viewers_owner(app: AppHandle) -> CmdResult<Option<Strin
 #[tauri::command]
 pub async fn profile_key_viewers_save(app: AppHandle, path: String) -> CmdResult<()> {
     let path = profile_file(&path)?;
-    run_blocking(app, move |_, state| save_key_viewers(state, &path, false)).await
+    run_blocking(app, move |_, state| save_key_viewers(state, &path, false))
+        .await
+        .inspect_err(|error| log::warn!("[profile-key-viewers] save failed: {error}"))
 }
 
 /// Puts `owner`'s key viewers on screen. The ones there now are saved to
@@ -108,6 +110,7 @@ pub async fn profile_key_viewers_swap(
         }
     })
     .await
+    .inspect_err(|error| log::warn!("[profile-key-viewers] swap failed: {error}"))
 }
 
 fn save_key_viewers(state: &AppState, path: &Path, with_counts: bool) -> CmdResult<()> {
