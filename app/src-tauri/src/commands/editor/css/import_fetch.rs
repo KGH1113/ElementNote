@@ -104,17 +104,22 @@ pub(super) fn validate_css_import_url(raw: &str) -> CmdResult<url::Url> {
     Ok(url)
 }
 
+#[cfg(test)]
 pub(super) fn read_css_import_body(reader: impl Read) -> CmdResult<Vec<u8>> {
+    read_limited_body(reader, MAX_CSS_IMPORT_BYTES)
+}
+
+fn read_limited_body(reader: impl Read, max_bytes: usize) -> CmdResult<Vec<u8>> {
     let mut bytes = Vec::new();
     reader
-        .take((MAX_CSS_IMPORT_BYTES + 1) as u64)
+        .take((max_bytes + 1) as u64)
         .read_to_end(&mut bytes)
         .map_err(|error| {
             CommandError::msg(format!("failed to read CSS import response: {error}"))
         })?;
-    if bytes.len() > MAX_CSS_IMPORT_BYTES {
+    if bytes.len() > max_bytes {
         return Err(CommandError::msg(format!(
-            "CSS import response exceeds {MAX_CSS_IMPORT_BYTES} bytes"
+            "CSS import response exceeds {max_bytes} bytes"
         )));
     }
     Ok(bytes)
@@ -149,12 +154,29 @@ fn css_import_client(url: &url::Url, pinned: &[SocketAddr]) -> CmdResult<Client>
 }
 
 pub(super) fn fetch_css_import(url: String) -> CmdResult<CssImportFetchResult> {
-    let mut url = validate_css_import_url(&url)?;
+    let body = fetch_remote(&url, "text/css,*/*;q=0.1", MAX_CSS_IMPORT_BYTES)?;
+    Ok(CssImportFetchResult {
+        final_url: body.final_url,
+        text: String::from_utf8_lossy(&body.bytes).into_owned(),
+    })
+}
+
+/// A remote file fetched with the CSS import rules: http(s) only, no cloud metadata
+/// hosts, every redirect checked again.
+pub struct RemoteBody {
+    pub final_url: String,
+    pub content_type: Option<String>,
+    pub bytes: Vec<u8>,
+}
+
+/// Blocking: fetches `url` under the CSS import rules, refusing bodies over `max_bytes`.
+pub fn fetch_remote(url: &str, accept: &str, max_bytes: usize) -> CmdResult<RemoteBody> {
+    let mut url = validate_css_import_url(url)?;
     for _ in 0..=MAX_CSS_IMPORT_REDIRECTS {
         let pinned = resolve_css_import_addrs(&url)?;
         let response = css_import_client(&url, &pinned)?
             .get(url.clone())
-            .header(ACCEPT, "text/css,*/*;q=0.1")
+            .header(ACCEPT, accept)
             .send()
             .map_err(|error| CommandError::msg(format!("failed to fetch CSS import: {error}")))?;
         if response.status().is_redirection() {
@@ -175,17 +197,23 @@ pub(super) fn fetch_css_import(url: String) -> CmdResult<CssImportFetchResult> {
             .map_err(|error| CommandError::msg(format!("CSS import request failed: {error}")))?;
         if response
             .content_length()
-            .is_some_and(|length| length > MAX_CSS_IMPORT_BYTES as u64)
+            .is_some_and(|length| length > max_bytes as u64)
         {
             return Err(CommandError::msg(format!(
-                "CSS import response exceeds {MAX_CSS_IMPORT_BYTES} bytes"
+                "CSS import response exceeds {max_bytes} bytes"
             )));
         }
         let final_url = response.url().to_string();
-        let bytes = read_css_import_body(response)?;
-        return Ok(CssImportFetchResult {
+        let content_type = response
+            .headers()
+            .get(reqwest::header::CONTENT_TYPE)
+            .and_then(|value| value.to_str().ok())
+            .map(str::to_owned);
+        let bytes = read_limited_body(response, max_bytes)?;
+        return Ok(RemoteBody {
             final_url,
-            text: String::from_utf8_lossy(&bytes).into_owned(),
+            content_type,
+            bytes,
         });
     }
     Err(CommandError::msg("CSS import exceeded redirect limit"))

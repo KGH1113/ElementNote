@@ -26,6 +26,8 @@ final class Fixture: NSObject, WKScriptMessageHandler {
         Object.defineProperty(window,'isTauri',{value:true});
         Object.defineProperty(window,'__TAURI_INTERNALS__',{value:{}});
         Object.defineProperty(window.__TAURI_INTERNALS__,'invoke',{value:async(command,args)=>{
+          // Offline, like a backend whose font fetches all failed: remote sources fail at once.
+          if(command==='dmnote_render_freeze_fonts')return{css:args.css.map(text=>text.replace(/@import[^;]*https?:[^;]*;/gi,'').replace(/url\\(\\s*(["']?)https?:[^"')]+["']?\\s*\\)/gi,'url("data:,")')),failed:[]};
           if(command!=='dmnote_render_ack')throw new Error('Unexpected native command: '+command);
           if (args.result?.frameIndex != null) {
             const key = document.querySelector('[data-state]');

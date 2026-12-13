@@ -17,6 +17,7 @@ use tokio::sync::{mpsc, oneshot};
 
 pub mod capture;
 mod encoder;
+mod fonts;
 mod layout;
 mod track;
 const LABEL: &str = "dmnote-render";
@@ -29,6 +30,7 @@ pub struct RenderService {
     session: Mutex<Option<Session>>,
     waiters: Mutex<HashMap<String, Ack>>,
     last_contact: Mutex<Option<Instant>>,
+    fonts: fonts::FontCache,
 }
 
 struct Session {
@@ -411,6 +413,15 @@ impl RenderService {
                 .set_zoom(crate::compute_compensating_zoom())
                 .map_err(|e| e.to_string())?;
             let ready = await_ack(receiver).await?;
+            if let Some(warnings) = ready["warnings"].as_array() {
+                for warning in warnings {
+                    log::warn!(
+                        "[render] {}: {}",
+                        surface.label,
+                        warning.as_str().unwrap_or("")
+                    );
+                }
+            }
             self.require_active(&id)?;
             if let Some(scale) = config["scale"].as_f64() {
                 self.fit_surface(&id, &surface.label, &window, scale, &ready["layout"])?;
@@ -505,15 +516,25 @@ impl RenderService {
         Ok(json!({"videos": videos}))
     }
 
+    /// A render page's font stylesheets with every remote font as a data URL, so the
+    /// page never waits on the network (see `fonts`).
+    pub async fn freeze_fonts(
+        &self,
+        window: &WebviewWindow,
+        css: Vec<String>,
+    ) -> Result<Value, String> {
+        require_surface(window)?;
+        let frozen = fonts::freeze(&self.fonts, css).await;
+        Ok(json!({"css": frozen.css, "failed": frozen.failed}))
+    }
+
     pub fn acknowledge(
         &self,
         window: &WebviewWindow,
         result: Value,
         error: Option<String>,
     ) -> Result<(), String> {
-        if !["dmnote-render-hand", "dmnote-render-foot"].contains(&window.label()) {
-            return Err("render-wrong-surface".into());
-        }
+        require_surface(window)?;
         if let Some(sender) = self.waiters.lock().remove(window.label()) {
             let _ = sender.send(match error {
                 Some(message) => Err(message),
@@ -738,6 +759,13 @@ fn remove_stale_sessions(root: &Path, current: &str) {
             let _ = std::fs::remove_dir_all(entry.path());
         }
     }
+}
+
+fn require_surface(window: &WebviewWindow) -> Result<(), String> {
+    if !["dmnote-render-hand", "dmnote-render-foot"].contains(&window.label()) {
+        return Err("render-wrong-surface".into());
+    }
+    Ok(())
 }
 
 fn require_id(session: &Session, request: &Value) -> Result<(), String> {
