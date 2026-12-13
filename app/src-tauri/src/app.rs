@@ -257,6 +257,7 @@ pub fn run() {
             commands::app::render::dmnote_render_finish,
             commands::app::render::dmnote_render_end,
             commands::app::render::dmnote_render_ack,
+            commands::app::render::dmnote_render_freeze_fonts,
             commands::app::native_viewers::dmnote_native_describe,
             commands::app::system::app_launch_context,
             commands::app::system::window_minimize,

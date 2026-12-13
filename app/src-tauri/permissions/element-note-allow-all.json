@@ -52,6 +52,7 @@
           "dmnote_render_end",
           "dmnote_render_finish",
           "dmnote_render_frame",
+          "dmnote_render_freeze_fonts",
           "dmnote_render_touch",
           "editor_commit",
           "editor_get",

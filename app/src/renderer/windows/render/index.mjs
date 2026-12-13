@@ -26,8 +26,70 @@ const paint = async () => {
   await realSleep(0);
 };
 
+// Fonts and images are local by the time the page waits for them; the deadline only
+// keeps one that never settles from costing the render its key viewers.
+const SETTLE_MS = 4000;
+const settles = (promise, ms) =>
+  Promise.race([promise.then(() => true), realSleep(ms).then(() => false)]);
+
+const hasRemoteFonts = (text) =>
+  typeof text === 'string' &&
+  /@(?:font-face|import)\b/i.test(text) &&
+  /https?:/i.test(text);
+
+// A web font whose server never answers kept the page from ever being ready. The
+// backend fetches every remote font within a deadline and returns its stylesheets with
+// data URLs; one that did not arrive draws with the fallback font for the whole video.
+async function freezeRemoteFonts(snapshot, builtinFonts, warnings) {
+  const sheets = new Set();
+  const visit = (value) => {
+    if (hasRemoteFonts(value)) sheets.add(value);
+    else if (value && typeof value === 'object')
+      Object.values(value).forEach(visit);
+  };
+  visit(snapshot);
+  builtinFonts.forEach((font) => visit(font.cssContent));
+  if (!sheets.size) return builtinFonts;
+  const list = [...sheets];
+  let frozen;
+  try {
+    const { css, failed } = await nativeInvoke('dmnote_render_freeze_fonts', {
+      css: list,
+    });
+    if (failed.length)
+      warnings.push(
+        `fonts drawn with the fallback font, not fetched: ${failed.join(', ')}`,
+      );
+    frozen = new Map(list.map((text, index) => [text, css[index]]));
+  } catch (error) {
+    warnings.push(`remote fonts were not fetched: ${error}`);
+    return builtinFonts;
+  }
+  const replace = (holder) => {
+    for (const [key, value] of Object.entries(holder)) {
+      if (typeof value === 'string' && frozen.has(value))
+        holder[key] = frozen.get(value);
+      else if (value && typeof value === 'object') replace(value);
+    }
+  };
+  replace(snapshot);
+  return builtinFonts.map((font) =>
+    frozen.has(font.cssContent)
+      ? { ...font, cssContent: frozen.get(font.cssContent) }
+      : font,
+  );
+}
+
 async function start() {
   const config = window.__dmnRenderConfig;
+  const warnings = [];
+  // Before the shim: it copies the snapshot.
+  const { BUILTIN_FONTS } = await import('@src/types/settings/fonts');
+  const builtinFonts = await freezeRemoteFonts(
+    config.snapshot,
+    BUILTIN_FONTS,
+    warnings,
+  );
   const clock = new VirtualClock();
   clock.nowMs = Number(config.initialOutputTimeUs) / 1000;
   clock.install();
@@ -55,6 +117,7 @@ async function start() {
     { useKeyStore },
     { usePluginDisplayElementStore },
     { ghostKeyLabels },
+    { useFontStore },
   ] = await Promise.all([
     import('react-dom/client'),
     import('react-dom'),
@@ -64,10 +127,12 @@ async function start() {
     import('@stores/data/useKeyStore'),
     import('@stores/plugin/usePluginDisplayElementStore'),
     import('@src/renderer/editor/model/ghostKeys'),
+    import('@stores/useFontStore'),
     import('@components/overlay/WebGLTracksOGL'),
     import('@api/dmnoteApi'),
     import('@styles/viewer-compat-v1.css'),
   ]);
+  useFontStore.setState({ builtinFonts });
   const container = document.getElementById('root');
   container.dataset.dmnViewerSurface = '';
   const root = createRoot(container);
@@ -107,8 +172,25 @@ async function start() {
   clock.advanceTo(clock.nowMs + 100);
   clock.sampleFrame();
   sampleStyles();
-  await document.fonts.ready;
-  await Promise.all([...document.images].map((image) => image.decode()));
+  if (!(await settles(document.fonts.ready, SETTLE_MS)))
+    warnings.push(
+      `fonts still loading after ${SETTLE_MS} ms: ${[...document.fonts]
+        .filter((font) => font.status === 'loading')
+        .map((font) => font.family)
+        .join(', ')}`,
+    );
+  if (
+    !(await settles(
+      Promise.all([...document.images].map((image) => image.decode())),
+      SETTLE_MS,
+    ))
+  )
+    warnings.push(
+      `images still loading after ${SETTLE_MS} ms: ${[...document.images]
+        .filter((image) => !image.complete)
+        .map((image) => String(image.currentSrc || image.src).slice(0, 80))
+        .join(', ')}`,
+    );
   // Never give the private render surface keyboard focus or DOM input events.
   for (const event of [
     'keydown',
@@ -229,6 +311,6 @@ async function start() {
     published.every(Number.isFinite) && width > 0 && height > 0 && padding >= 0
       ? { width, height, padding }
       : null;
-  await acknowledge({ ready: true, layout });
+  await acknowledge({ ready: true, layout, warnings });
 }
 start().catch((error) => acknowledge({}, String(error)));

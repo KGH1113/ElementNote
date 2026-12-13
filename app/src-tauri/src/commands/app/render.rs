@@ -43,6 +43,16 @@ pub fn dmnote_render_end(
     json!({"ended":true})
 }
 
+/// A render page hands over its font stylesheets before it draws.
+#[tauri::command]
+pub async fn dmnote_render_freeze_fonts(
+    window: WebviewWindow,
+    service: State<'_, RenderService>,
+    css: Vec<String>,
+) -> Result<Value, String> {
+    service.freeze_fonts(&window, css).await
+}
+
 #[tauri::command]
 pub fn dmnote_render_ack(
     window: WebviewWindow,
