@@ -13,7 +13,10 @@ export function useKeyActive(key: string): boolean {
     (onStoreChange: () => void) => keySignal.subscribe(onStoreChange),
     [keySignal],
   );
-  const getSnapshot = useCallback(() => keySignal.value, [keySignal]);
+  // peek(): read as `.value`, the React Compiler keys this callback on the
+  // value instead of the signal, so a box given another key kept reading the
+  // old key's signal until it was mounted again.
+  const getSnapshot = useCallback(() => keySignal.peek(), [keySignal]);
 
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }

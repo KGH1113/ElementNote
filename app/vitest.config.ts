@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config';
+import react from '@vitejs/plugin-react';
 import path from 'path';
 
 const rendererRoot = path.resolve(__dirname, 'src/renderer');
@@ -30,6 +31,39 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/renderer/__tests__/setup.ts'],
-    include: ['src/**/*.test.{ts,tsx}'],
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'unit',
+          include: ['src/**/*.test.{ts,tsx}'],
+          exclude: ['src/**/*.compiled.test.{ts,tsx}'],
+        },
+      },
+      {
+        // The app is built through the React Compiler (vite.config.ts); its
+        // memoization can keep stale reads that plain tests never see.
+        extends: true,
+        plugins: [
+          react({
+            babel: {
+              plugins: [
+                [
+                  'babel-plugin-react-compiler',
+                  {
+                    sources: (filename: string) =>
+                      !filename.includes('stores/signals/'),
+                  },
+                ],
+              ],
+            },
+          }),
+        ],
+        test: {
+          name: 'compiled',
+          include: ['src/**/*.compiled.test.{ts,tsx}'],
+        },
+      },
+    ],
   },
 });
