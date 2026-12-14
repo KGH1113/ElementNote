@@ -35,6 +35,7 @@ public sealed class ViewerElement : OverlayElement<ViewerSettings>
     if (_placed && (changed || runtime != _runtime))
       runtime?.Place(_page);
     _runtime = runtime;
+    KeepLegacySize(e, runtime);
     NativeViewerStatus status = runtime?.Status ?? NativeViewerStatus.WaitingForApp;
     if (status == NativeViewerStatus.Attached && !_page.Loaded && e.Shown)
       status = NativeViewerStatus.NoViewerTab;
@@ -45,6 +46,20 @@ public sealed class ViewerElement : OverlayElement<ViewerSettings>
       _message.Value = ViewerMessages.For(status, e.Korean);
     }
     return _page.Size;
+  }
+
+  // A viewer Element moved from its old ElementNote viewer comes back at the
+  // size players saw, worked out once the page and the game view are known,
+  // and kept in the layout from then on.
+  private void KeepLegacySize(ElementContext<ViewerSettings> e, ViewerRuntime runtime)
+  {
+    if (e.Settings.LegacyScale <= 0 || e.IsPreview || !_page.Loaded || runtime == null)
+      return;
+    if (!runtime.TryGetDesktopUnit(out float unit))
+      return;
+    float scale = LegacyViewerScale.Convert(e.Settings.LegacyScale, unit, Screen.width, Screen.height);
+    e.Settings.LegacyScale = 0;
+    e.Keep(scale);
   }
 
   protected override View Toolbar(EditorViewModel<ViewerSettings> vm) =>

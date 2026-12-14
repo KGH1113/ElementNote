@@ -58,6 +58,12 @@ namespace ElementNoteMod.Viewer
     }
 
     public Vector2 Size(string id, NativeViewerSurface page) => new Vector2(page.Width / 2, page.Height / 2);
+    // A Retina-like game view: two screen pixels per point.
+    public bool TryGetViewSize(out Vector2 size)
+    {
+      size = new Vector2(Screen.width / 2f, Screen.height / 2f);
+      return true;
+    }
     public void Place(string id, Rect rect, int width, int height, float naturalWidth)
     {
       Main.Calls++;

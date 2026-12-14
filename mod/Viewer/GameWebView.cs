@@ -30,6 +30,9 @@ internal sealed class GameWebView : IDisposable
   private delegate ulong GetGeometryRevision();
 
   [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+  private delegate int GetViewSize(out double width, out double height);
+
+  [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
   private delegate void SetGameSize(double width, double height);
 
   [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -46,6 +49,7 @@ internal sealed class GameWebView : IDisposable
   private readonly SetBounds _bounds;
   private readonly GetReferenceSize _content;
   private readonly GetGeometryRevision _revision;
+  private readonly GetViewSize _viewSize;
   private readonly SetGameSize _fit;
   private readonly SetCovers _covers;
   private readonly DisposeViews _dispose;
@@ -60,6 +64,7 @@ internal sealed class GameWebView : IDisposable
     _content = Symbol<GetReferenceSize>(library, "irp_webview_get_content_size");
     _revision = Symbol<GetGeometryRevision>(library, "irp_webview_geometry_revision");
     _fit = OptionalSymbol<SetGameSize>(library, "irp_webview_set_game_size");
+    _viewSize = OptionalSymbol<GetViewSize>(library, "irp_webview_get_view_size");
     _covers = Symbol<SetCovers>(library, "irp_webview_set_covers");
     _dispose = Symbol<DisposeViews>(library, "irp_webview_dispose");
     _lastError = Symbol<LastError>(library, "irp_webview_last_error");
@@ -88,6 +93,16 @@ internal sealed class GameWebView : IDisposable
   public Vector2 Size(string id, NativeViewerSurface page) =>
     _content(id, out double w, out double h) != 0 && w > 0 && h > 0
       ? new Vector2((float)w, (float)h) : new Vector2(page.Width, page.Height);
+
+  /// <summary>The game view in desktop units (points or DIPs); false while it is unknown.</summary>
+  public bool TryGetViewSize(out Vector2 size)
+  {
+    size = default;
+    if (_viewSize == null || _viewSize(out double width, out double height) == 0 || width <= 0 || height <= 0)
+      return false;
+    size = new Vector2((float)width, (float)height);
+    return true;
+  }
 
   public void Place(string id, Rect rect, int width, int height, float naturalWidth)
   {
