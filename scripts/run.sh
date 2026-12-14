@@ -21,6 +21,8 @@ ElementNote (app/)
 ElementNoteMod (mod/)
   mod-build           Build ElementNoteMod against Element's ElementKit (ELEMENT_REPO)
   game-webview        Build the macOS in-game web layer (native/game-webview)
+  native-webview-check  Run the standalone macOS web layer checks
+  ui-check            Preview the viewer in Element's layout editor
   package             Stage build/<os>/ElementNoteMod with ElementNote inside, and zip it
 
   version [check|set <x.y.z>]  The one version ElementNote and ElementNoteMod share
@@ -39,6 +41,8 @@ case "$command_name" in
     exec dotnet build "$MOD/ElementNoteMod.csproj" --configuration Release --nologo "-p:ElementRepo=$(element_repo)" "$@"
     ;;
   game-webview) exec "$SCRIPTS/game-webview.sh" "$@" ;;
+  native-webview-check) exec "$SCRIPTS/game-webview.sh" --check ;;
+  ui-check) exec bash "$SCRIPTS/../tools/ui-preview/run.sh" ;;
   package) exec "$SCRIPTS/package.sh" "$@" ;;
   version) exec node "$SCRIPTS/version.mjs" "$@" ;;
   "" | -h | --help | help) usage ;;

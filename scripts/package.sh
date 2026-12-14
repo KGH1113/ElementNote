@@ -6,6 +6,7 @@
 #
 #   ELEMENTNOTE_PACKAGE_PLATFORMS  "macos windows" (default: macos on a Mac)
 #   ELEMENTNOTE_MAC_APP            a built ElementNote.app to use as it is
+#   ELEMENTNOTE_WINDOWS_WEBVIEW   the matching ElementGameWebView.dll built on Windows
 #   ELEMENTNOTE_WINDOWS_ZIP        the Windows portable zip (built on Windows)
 #   ELEMENTNOTE_SKIP_APP=1         stage the mod without ElementNote
 #   ELEMENT_REPO                   the Element checkout with ElementKit (default: ../impl-resourcepack)
@@ -38,6 +39,19 @@ for platform in $platforms; do
   mkdir -p "$staged"
   find "$staged" -mindepth 1 -maxdepth 1 ! -name ElementNote -exec rm -rf {} +
   cp -R "$mod_only/." "$staged/"
+  mkdir -p "$staged/native"
+  case "$platform" in
+    macos)
+      "$REPOSITORY/scripts/game-webview.sh"
+      cp "$BUILD/native/libElementGameWebView.dylib" "$staged/native/"
+      ;;
+    windows)
+      webview="${ELEMENTNOTE_WINDOWS_WEBVIEW:-$BUILD/native/ElementGameWebView.dll}"
+      require_file "$webview"
+      cp "$webview" "$staged/native/ElementGameWebView.dll"
+      ;;
+    *) fail "Unknown platform: $platform (use macos or windows)." ;;
+  esac
 
   if [ "${ELEMENTNOTE_SKIP_APP:-0}" = "1" ]; then
     printf 'Warning: %s package without ElementNote (ELEMENTNOTE_SKIP_APP=1).\n' "$platform" >&2

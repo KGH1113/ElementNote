@@ -26,6 +26,8 @@ IRP_WEBVIEW_API int irp_webview_supported(void);
 IRP_WEBVIEW_API int irp_webview_set_surface(const char *viewer_kind, const char *url, int width,
                                             int height);
 IRP_WEBVIEW_API void irp_webview_set_visible(int visible);
+// Hide a single placed element without losing its page or hiding other copies.
+IRP_WEBVIEW_API void irp_webview_set_surface_visible(const char *viewer_kind, int visible);
 // Layout centers are normalized to the game content view, with a top-left
 // origin. Scale uniformly multiplies the normal fitted viewer size. Passing
 // customized=0 restores automatic bottom placement. No page reload occurs.

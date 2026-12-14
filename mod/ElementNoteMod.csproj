@@ -23,12 +23,19 @@
   <ItemGroup>
     <!--
       Element provides ElementKit and ElementUI at runtime; a copy next to
-      ElementNoteMod.dll would split their types. Nothing here calls them while
-      the game runs yet; the viewer element (Viewer/) will, and only Element makes it.
+      ElementNoteMod.dll would split their types. Only Element constructs the viewer.
     -->
-    <ProjectReference Include="$(ElementRepo)/ElementKit/ElementKit.csproj">
+    <ProjectReference Include="$(ElementRepo)/ElementKit/ElementKit.csproj" Condition="'$(ElementKitAssembly)' == ''">
       <Private>false</Private>
     </ProjectReference>
+    <Reference Include="ElementKit" Condition="'$(ElementKitAssembly)' != ''">
+      <HintPath>$(ElementKitAssembly)</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Newtonsoft.Json">
+      <HintPath>$(AdofaiManaged)/Newtonsoft.Json.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="ElementUI.Core">
       <HintPath>$(ElementRepo)/vendor/elementui/ElementUI.Core.dll</HintPath>
       <Private>false</Private>

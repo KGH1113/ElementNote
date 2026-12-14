@@ -1,6 +1,6 @@
 # ElementNote의 DmNote v2 기반 이식
 
-> Element 저장소에서 옮겨 온 문서입니다. 안의 `./scripts/run.sh` 명령과 `Mods/Element` 경로는 아직 Element 기준이며, 게임 안 키뷰어가 ElementNoteMod로 옮겨 오면(Task 9c) 이 저장소 기준으로 고칩니다.
+> Element 저장소에서 옮겨 온 이식 기록입니다. 현재 게임 안 키뷰어 빌드 방법은 [게임 안 키뷰어](game-webview.md)를 보세요.
 
 ## 범위
 

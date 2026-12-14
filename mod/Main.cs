@@ -2,6 +2,7 @@ using System;
 using ElementNoteMod.App;
 using ElementNoteMod.Ipc;
 using ElementNoteMod.Settings;
+using ElementNoteMod.Viewer;
 using UnityModManagerNet;
 
 namespace ElementNoteMod;
@@ -9,7 +10,7 @@ namespace ElementNoteMod;
 /// <summary>
 /// ElementNoteMod carries ElementNote into the game: it installs the app this mod
 /// ships, opens it with the game, and keeps the <c>element-note</c> IPC namespace
-/// ElementNote connects to. The in-game viewer joins later (see <c>Viewer/</c>).
+/// ElementNote connects to. Element places the in-game viewers.
 /// </summary>
 public static class Main
 {
@@ -18,6 +19,7 @@ public static class Main
   private static ElementNoteAppLauncher _launcher;
   private static ElementNoteAppSync _app;
   private static ElementNoteIpcChannel _ipc;
+  internal static ViewerRuntime Viewers { get; private set; }
 
   public static bool Load(UnityModManager.ModEntry mod)
   {
@@ -25,6 +27,7 @@ public static class Main
     _settings = UnityModManager.ModSettings.Load<ElementNoteModSettings>(mod);
     _launcher = ElementNoteAppLauncher.Create(mod.Path, Log, LogWarning, LogError);
     mod.OnToggle = Toggle;
+    mod.OnUpdate = (_, _) => Viewers?.Tick();
     mod.OnGUI = _ =>
     {
       if (SettingsView.Draw(_settings))
@@ -56,7 +59,8 @@ public static class Main
       return;
     try
     {
-      _ipc = new ElementNoteIpcChannel(mod.Path, mod.Info.Version, Log);
+      Viewers = new ViewerRuntime(mod.Path, _launcher.OpenIfClosed, LogError, LogWarning);
+      _ipc = new ElementNoteIpcChannel(mod.Path, mod.Info.Version, Log, Viewers.Endpoint);
       _ipc.Enable();
     }
     catch (Exception exception)
@@ -74,6 +78,8 @@ public static class Main
   private static void Disable()
   {
     _app = null;
+    Viewers?.Dispose();
+    Viewers = null;
     _ipc?.Dispose();
     _ipc = null;
   }

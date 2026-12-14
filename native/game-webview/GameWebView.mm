@@ -273,6 +273,7 @@ static WKUserScript *PageScript(NSString *source) {
 @property(nonatomic) CGFloat layoutScale;
 @property(nonatomic) CGFloat effectiveScale;
 @property(nonatomic) BOOL explicitBounds;
+@property(nonatomic) BOOL layerHidden;
 @property(nonatomic) NSRect normalizedBounds;
 @property(nonatomic) BOOL selected;
 @property(nonatomic) BOOL editing;
@@ -507,7 +508,7 @@ static WKUserScript *PageScript(NSString *source) {
     if (!surface.explicitBounds) surface.effectiveScale = baseScale > 0 ? scale / baseScale : 1;
     if (surface.explicitBounds)
       scale = surface.normalizedBounds.size.width * self.bounds.size.width / content.width;
-    BOOL canDisplay = self.previewVisible && scale > 0;
+    BOOL canDisplay = self.previewVisible && !surface.layerHidden && scale > 0;
     surface.webView.hidden = !canDisplay;
     if (!canDisplay) continue;
     NSSize size = NSMakeSize(content.width * scale, content.height * scale);
@@ -810,6 +811,18 @@ extern "C" __attribute__((visibility("default"))) int irp_webview_set_surface(
     }
     // The call succeeded; earlier call errors no longer describe the host.
     SetError("");
+    return 1;
+  });
+}
+
+extern "C" __attribute__((visibility("default"))) void irp_webview_set_surface_visible(const char *viewerKind, int visible) {
+  if (!ValidKind(viewerKind)) return;
+  OnMainThread(^{
+    IRPGameWebViewSurface *surface = host.surfaces[[NSString stringWithUTF8String:viewerKind]];
+    if (surface != nil && surface.layerHidden != (visible == 0)) {
+      surface.layerHidden = visible == 0;
+      [host layoutSurfaces];
+    }
     return 1;
   });
 }

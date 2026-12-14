@@ -1,6 +1,33 @@
 # 게임 내 네이티브 키뷰어
 
-> Element 저장소에서 옮겨 온 문서입니다. 안의 `./scripts/run.sh` 명령과 `Mods/Element` 경로는 아직 Element 기준이며, 게임 안 키뷰어가 ElementNoteMod로 옮겨 오면(Task 9c) 이 저장소 기준으로 고칩니다.
+Element의 **요소 추가 → 더 보기 → ElementNote 키뷰어**에서 추가합니다.
+도구 막대에서 손과 발을 고르고 **키뷰어 편집**으로 ElementNote의 해당 탭을 엽니다.
+두 개를 추가하면 손과 발을 함께 볼 수 있습니다.
+
+ElementNoteMod는 ElementKit에서 받은 위치와 크기에 맞춰 각 페이지를 표시합니다.
+요소를 가리면 페이지도 숨기고, 앞쪽 요소와 편집 메뉴가 있는 부분을 비워 둡니다.
+저장 형식과 연결 방식은 [모드 문서](../mod/Viewer/README.md)에 있습니다.
+
+## 빌드와 확인
+
+`ELEMENT_REPO`에 Element 저장소 경로를 지정합니다. macOS에서는 다음 명령을 씁니다.
+
+```sh
+./scripts/run.sh mod-build
+./scripts/run.sh app-check
+./scripts/run.sh native-webview-check
+./scripts/run.sh ui-check
+./scripts/run.sh package
+```
+
+Windows에서는 `scripts/windows/game-webview.ps1`로 빌드한 DLL 경로를
+`ELEMENTNOTE_WINDOWS_WEBVIEW`에 지정합니다. 배포본에는 OS별 라이브러리가
+`ElementNoteMod/native/`에 들어갑니다.
+
+<details>
+<summary>이전 Element 내장 키뷰어의 동작과 검증 기록</summary>
+
+아래 명령과 설치 경로, 캡처 결과는 분리 전 Element 기준입니다.
 
 게임 내 키뷰어는 macOS 11 이상(WKWebView)과 Windows 10 이상(WebView2)에서
 네이티브 웹뷰로 렌더링합니다. 기존 이미지 미러는 제거했으며 Linux는 아직
@@ -368,3 +395,5 @@ ABI·부착·배율·투명 배경·입력 통과·창 크기 조절·URL 재사
 이 검사는 실제 게임의 뷰 계층이나 Discord·OBS 캡처 포함 여부를 입증하지 않습니다.
 실제 게임 창 내부의 최초 표시까지는 별도로 확인했으며, 나머지 게임 동작과
 Discord·OBS 캡처 검증 항목은 추가로 확인해야 합니다.
+
+</details>

@@ -4,8 +4,8 @@ ElementNoteMod 패키지는 OS별로 나뉘고, 각 패키지에 그 OS용 Eleme
 
 | 패키지 | 들어 있는 것 |
 |---|---|
-| `ElementNoteMod-macos.zip` | `ElementNoteMod.dll`, `Info.json`, ADOFAI-IPC 런타임(`AdofaiIpc.*.dll`, `ipc/`), `ElementNote/macos/ElementNote.app.zip` |
-| `ElementNoteMod-windows.zip` | 같은 모드 파일과 `ElementNote/windows/` (포터블 앱) |
+| `ElementNoteMod-macos.zip` | `ElementNoteMod.dll`, `Info.json`, ADOFAI-IPC 런타임(`AdofaiIpc.*.dll`, `ipc/`), `native/libElementGameWebView.dylib`, `ElementNote/macos/ElementNote.app.zip` |
+| `ElementNoteMod-windows.zip` | 같은 모드 파일과 `native/ElementGameWebView.dll`, `ElementNote/windows/` (포터블 앱) |
 
 ## 게임을 켤 때
 

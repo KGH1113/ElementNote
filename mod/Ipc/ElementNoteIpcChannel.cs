@@ -58,7 +58,7 @@ internal sealed class ElementNoteIpcChannel : IDisposable
         Namespace,
         _version,
         protocolMajor: ProtocolMajor,
-        displayName: "ElementNote",
+        displayName: "ElementNoteMod",
         allowedOrigins: new[]
         {
           "tauri://localhost",
