@@ -37,3 +37,11 @@ describe('key display delay constraints', () => {
     ).toBe(false);
   });
 });
+
+describe('note border radius constraints', () => {
+  it('lets notes have square corners', () => {
+    expect(NOTE_SETTINGS_CONSTRAINTS.borderRadius.min).toBe(0);
+    expect(clampValue(0, 'borderRadius')).toBe(0);
+    expect(clampValue(-1, 'borderRadius')).toBe(0);
+  });
+});
