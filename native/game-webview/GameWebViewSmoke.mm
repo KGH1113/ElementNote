@@ -305,6 +305,13 @@ int Run(const char *path) {
                "window resize preserves CSS pixel size instead of fitting separate slots")) return 1;
   }
   if (!check(Nearly(rightEdge, 624), "foot surface follows right edge")) return 1;
+  auto show = reinterpret_cast<void (*)(const char *, int)>(dlsym(library, "irp_webview_set_surface_visible"));
+  if (!check(show != nullptr, "per-viewer visibility export")) return 1;
+  show("hand", 0);
+  if (!check(views[0].hidden != views[1].hidden, "hide only one viewer")) return 1;
+  show("hand", 1);
+  if (!check(!views[0].hidden && !views[1].hidden && server.requests.load() == requests,
+             "show both pages again without reload")) return 1;
   api.visible(0);
   for (WKWebView *view : views) {
     if (!check(view.hidden, "hide native preview")) return 1;

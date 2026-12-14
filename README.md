@@ -8,7 +8,7 @@
 - 처음 실행하면 손 16K~4K, 발 0K~8K 키뷰어가 바로 준비되어 있습니다
 - 키뷰어를 바탕화면 위, OBS 방송 화면에 따로 켜고 끕니다
 - 게임을 켜면 ElementNote가 함께 열리고, 게임을 끄면 닫힙니다(모드 설정에서 끌 수 있음). 한 번 설치되면 Launchpad·시작 메뉴에서 따로 열 수도 있습니다. [자세히](docs/bundled-app.md)
-- [Element](https://github.com/KGH1113/Element)가 있으면 Element 오버레이 편집 화면에서 게임 안 키뷰어를 놓고 크기를 바꿉니다 (준비 중)
+- [Element](https://github.com/KGH1113/Element)가 있으면 Element 오버레이 편집 화면에서 게임 안 키뷰어를 놓고 크기를 바꿉니다. 손과 발을 함께 보려면 두 개를 추가하세요.
 
 ## 설치
 

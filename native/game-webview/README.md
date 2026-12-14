@@ -194,9 +194,8 @@ and up)") and display capture include the viewers. OBS's automatic window captur
 method selects BitBlt for Unity windows, and BitBlt and OBS Game Capture copy only
 the game's frame, so they omit the viewers.
 
-`./scripts/run.sh windows-webview-check` builds the DLL on the Windows host from
-`.env` (MSVC, pinned WebView2 SDK) and runs `GameWebViewWinSmoke.cpp` on its signed-in
-desktop. The probe creates a `UnityWndClass` window presenting a D3D11 flip-model
+`scripts/windows/game-webview.ps1` builds the DLL and `GameWebViewWinSmoke.cpp` on Windows
+(MSVC, pinned WebView2 SDK). Run the probe on a signed-in desktop. The probe creates a `UnityWndClass` window presenting a D3D11 flip-model
 swap chain, serves a loopback fixture page, and checks composed screen pixels,
 transparency, click and focus pass-through, editing chrome and exclusion,
 covers (alone and overlapping an exclusion), visibility, content growth, stale descriptors, resize and minimize, navigation

@@ -1,16 +1,40 @@
-# In-game viewer (Task 9c)
+# ElementNoteMod viewer
 
-Not built yet. This folder is where ElementNote's viewer joins Element's overlay:
+In Element’s layout editor, choose **Add Element → More → ElementNote key viewer**.
+Add a second copy to show both Hand and Foot. **Edit key viewer** opens the
+selected tab in ElementNote.
 
-- An ElementKit overlay element (`[Element(..., ScreenSurface = true, Scales = true)]`) whose `Body`
-  only holds the space. Element places and scales it in its overlay editor; the element toolbar
-  switches hand and foot and opens the viewer's tab in ElementNote ("Edit key viewer").
-- The web layer from `native/game-webview` (`libElementGameWebView.dylib`, `ElementGameWebView.dll`)
-  draws ElementNote's viewer page at the element's `ElementContext.ScreenRect`, shown while
-  `ElementContext.Shown`, and cut around `ElementContext.Covers`.
-- An `IElementNoteIpcEndpoint` on `Ipc/ElementNoteIpcChannel` that carries what Element's
-  `NativeViewerIpcEndpoint` carries today (viewer URLs, sizes, edit requests). ElementNote's
-  `NativeViewerIpcCoordinator` already talks on the `element-note` namespace.
-- ElementNoteMod opens ElementNote's window for editing through `App/IElementNoteAppFocus`.
+## Saved layout
 
-The code to move comes from Element's `Element/Infrastructure/ElementNote/Viewers/`.
+Element owns the position and scale. Use `TemplateId = "ElementNoteMod/viewer"`
+and store one of these JSON strings in `Mod.Data`.
+
+| Viewer | Mod.Data |
+| --- | --- |
+| Hand | `{"Limb":0}` |
+| Foot | `{"Limb":1}` |
+
+For example, a customized placement with `LayoutVersion = 1`, `Anchor = Center`,
+`OffsetX = 120`, `OffsetY = 80`, `Scale = 1` keeps the offsets on the layout.
+Preserve the original anchor, offsets, scale and Grow from setting when migrating.
+The element follows the page’s cropped content size in 1080p units.
+
+## Pages
+
+On the `element-note` IPC channel, `mirror.available` announces capabilities.
+The game asks for `mirror.native.describe`, accepts matching `mirror.native.ready`
+replies and follows `mirror.native.changed` and `mirror.native.unavailable`.
+The toolbar sends `mirror.native.edit` after passing focus to the app.
+
+Each copy keeps its own native page, including when two copies show the same
+limb. ElementKit supplies screen bounds, visibility and cutouts. The mod
+sends placement changes on the main thread and checks for content size
+changes ten times a second.
+
+## Checks
+
+Set `ELEMENT_REPO` to the Element checkout. Run `./scripts/run.sh mod-build`,
+`./scripts/run.sh ui-check` and on macOS `./scripts/run.sh native-webview-check`.
+The Unity preview under `build/ui-preview` uses a simulated IPC reply and a
+stand-in for the web layer. The standalone probe runs real WebKit in a test window.
+For Windows packages set `ELEMENTNOTE_WINDOWS_WEBVIEW` to the matching DLL.

@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Builds the macOS in-game web layer (native/game-webview) into
-# build/native/libElementGameWebView.dylib. ElementNoteMod loads it once the
-# viewer element lands (Task 9c). The Windows DLL builds on Windows:
+# build/native/libElementGameWebView.dylib. The Windows DLL builds on Windows:
 # scripts/windows/game-webview.ps1.
 set -euo pipefail
 
@@ -28,3 +27,13 @@ xcrun clang++ -std=c++17 -fobjc-arc -fvisibility=hidden -dynamiclib \
 codesign --force --sign - "$temporary"
 mv -f "$temporary" "$output"
 printf 'Built %s\n' "$output"
+
+if [[ "${1:-}" = --check ]]; then
+  codesign --verify --strict "$output"
+  smoke="$(mktemp "$output_dir/.GameWebViewSmoke.XXXXXX")"
+  trap 'rm -f "$smoke"' EXIT
+  xcrun clang++ -std=c++17 -fobjc-arc -mmacosx-version-min=11.0 -O2 -Wall -Wextra -Werror \
+    -framework AppKit -framework WebKit -framework QuartzCore \
+    "$REPOSITORY/native/game-webview/GameWebViewSmoke.mm" -o "$smoke"
+  "$smoke" "$output"
+fi

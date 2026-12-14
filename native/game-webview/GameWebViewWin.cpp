@@ -299,6 +299,7 @@ struct Surface {
   RectD normalizedBounds;
   bool selected = false;
   bool hidden = true;
+  bool layerHidden = false;
   bool creating = false;
   bool scriptReady = false;
   bool navigated = false;
@@ -1357,7 +1358,7 @@ void Layout() {
     double scale = surface.customized ? baseScale * surface.layoutScale : baseScale;
     if (!surface.explicitBounds) surface.effectiveScale = baseScale > 0 ? scale / baseScale : 1;
     if (surface.explicitBounds) scale = surface.normalizedBounds.width * width / contentWidth;
-    bool canDisplay = previewVisible && !host->iconic && width > 0 && height > 0 && scale > 0 && std::isfinite(scale);
+    bool canDisplay = previewVisible && !surface.layerHidden && !host->iconic && width > 0 && height > 0 && scale > 0 && std::isfinite(scale);
     surface.hidden = !canDisplay;
     if (!canDisplay) {
       ApplyVisibility(surface);
@@ -1549,6 +1550,18 @@ IRP_WEBVIEW_API int irp_webview_set_surface(const char *viewerKind, const char *
     Layout();
     // The call succeeded; earlier call errors no longer describe the host.
     SetError("");
+    return 1;
+  });
+}
+
+IRP_WEBVIEW_API void irp_webview_set_surface_visible(const char *viewerKind, int visible) {
+  if (!OnGameThread() || !ValidKind(viewerKind)) return;
+  Guarded([&] {
+    Surface *surface = Lookup(viewerKind);
+    if (surface != nullptr && surface->layerHidden != (visible == 0)) {
+      surface->layerHidden = visible == 0;
+      Layout();
+    }
     return 1;
   });
 }
