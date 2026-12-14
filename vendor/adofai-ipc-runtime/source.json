@@ -1,0 +1,8 @@
+{
+  "source": "https://github.com/KGH1113/adofai-ipc",
+  "sourceRevision": "51949b26f48f3022e1bcdb7b4492ca631468abfd",
+  "version": "2.1.0",
+  "contractMajor": 1,
+  "contractAssemblyVersion": "1.0.0.0",
+  "wireMajor": 3
+}

@@ -9,6 +9,7 @@ import type {
   MessageState,
   Unsubscribe,
 } from '../../application/ports/messagePort';
+import { protocolMajorOf } from '../../ipc/namespaces';
 
 /** Maps SDK lifecycle into the application port; feature code does not own sockets. */
 export class SdkMessagePort implements MessagePort {
@@ -27,10 +28,7 @@ export class SdkMessagePort implements MessagePort {
   constructor(connection: Promise<IpcConnection>, namespace: string) {
     void connection
       .then((client) => {
-        this.channel = client.namespace(
-          namespace,
-          namespace === 'element' ? 1 : undefined,
-        );
+        this.channel = client.namespace(namespace, protocolMajorOf(namespace));
         this.listeners.forEach((listener) => this.install(listener));
         const update = (
           state: IpcConnectionState = client.state,

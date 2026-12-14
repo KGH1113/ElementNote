@@ -1,0 +1,87 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Element checkout that provides ElementKit, ElementUI and the game paths; set ElementRepo to use another. -->
+  <PropertyGroup>
+    <ElementRepo Condition="'$(ElementRepo)' == ''">$(MSBuildThisFileDirectory)../../impl-resourcepack</ElementRepo>
+    <AdofaiIpcBundle Condition="'$(AdofaiIpcBundle)' == ''">$(MSBuildThisFileDirectory)../vendor/adofai-ipc-runtime</AdofaiIpcBundle>
+    <!-- The mod folder without ElementNote; scripts/package.sh copies it per OS and adds the app. -->
+    <StagedModDir Condition="'$(StagedModDir)' == ''">$(MSBuildThisFileDirectory)../build/mod/ElementNoteMod/</StagedModDir>
+  </PropertyGroup>
+  <Import Project="$(ElementRepo)/Element/Directory.Build.props" Condition="'$(UnityModManagerDll)' == ''" />
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>ElementNoteMod</AssemblyName>
+    <RootNamespace>ElementNoteMod</RootNamespace>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <Version>1.6.0</Version>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <MSBuildWarningsAsMessages>$(MSBuildWarningsAsMessages);MSB3277</MSBuildWarningsAsMessages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!--
+      Element provides ElementKit and ElementUI at runtime; a copy next to
+      ElementNoteMod.dll would split their types. Nothing here calls them while
+      the game runs yet; the viewer element (Viewer/) will, and only Element makes it.
+    -->
+    <ProjectReference Include="$(ElementRepo)/ElementKit/ElementKit.csproj">
+      <Private>false</Private>
+    </ProjectReference>
+    <Reference Include="ElementUI.Core">
+      <HintPath>$(ElementRepo)/vendor/elementui/ElementUI.Core.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Analyzer Include="$(ElementRepo)/vendor/elementui/analyzers/ElementUI.Analyzers.dll" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The staged folder carries the whole runtime bundle (StageMod); only these two are referenced. -->
+    <Reference Include="AdofaiIpc.Contracts">
+      <HintPath>$(AdofaiIpcBundle)/AdofaiIpc.Contracts.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="AdofaiIpc.Loader">
+      <HintPath>$(AdofaiIpcBundle)/AdofaiIpc.Loader.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityModManager">
+      <HintPath>$(UnityModManagerDll)</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine">
+      <HintPath>$(AdofaiManaged)/UnityEngine.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>$(AdofaiManaged)/UnityEngine.CoreModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.IMGUIModule">
+      <HintPath>$(AdofaiManaged)/UnityEngine.IMGUIModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="Info.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Viewer/README.md" />
+  </ItemGroup>
+
+  <Target Name="RefuseBundledElementKit" AfterTargets="Build" Condition="Exists('$(OutDir)ElementKit.dll') or Exists('$(OutDir)ElementUI.Core.dll')">
+    <Error Text="ElementKit.dll or ElementUI.Core.dll was copied next to ElementNoteMod.dll. Keep their references Private=false: Element provides them, and a second copy splits their types." />
+  </Target>
+
+  <!-- Mods/ElementNoteMod as UMM loads it: the mod, its entry and the ADOFAI-IPC runtime bundle. -->
+  <ItemGroup>
+    <IpcBundleRoot Include="$(AdofaiIpcBundle)/AdofaiIpc.Contracts.dll;$(AdofaiIpcBundle)/AdofaiIpc.Loader.dll" />
+    <IpcBundleRuntime Include="$(AdofaiIpcBundle)/ipc/AdofaiIpc.Runtime.dll;$(AdofaiIpcBundle)/ipc/manifest.json" />
+  </ItemGroup>
+  <Target Name="StageMod" AfterTargets="Build" DependsOnTargets="RefuseBundledElementKit">
+    <Copy SourceFiles="$(OutDir)ElementNoteMod.dll;$(OutDir)Info.json" DestinationFolder="$(StagedModDir)" />
+    <Copy SourceFiles="@(IpcBundleRoot)" DestinationFolder="$(StagedModDir)" />
+    <Copy SourceFiles="@(IpcBundleRuntime)" DestinationFolder="$(StagedModDir)ipc" />
+    <Message Importance="high" Text="Staged ElementNoteMod at $([System.IO.Path]::GetFullPath($(StagedModDir)))" />
+  </Target>
+</Project>

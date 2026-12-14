@@ -64,7 +64,8 @@ class GameTransport implements IpcTransport {
 
 describe('ADOFAI-IPC 2.1 transport compatibility', () => {
   for (const [namespace, major, command, reply] of [
-    ['element', 1, 'mirror.native.describe', 'mirror.native.ready'],
+    ['element-note', 1, 'mirror.native.describe', 'mirror.native.ready'],
+    ['element', 1, 'render.frame', 'render.reply'],
   ] as const) {
     it(`preserves commands and correlated replies for ${namespace}`, async () => {
       const transport = new GameTransport(major);

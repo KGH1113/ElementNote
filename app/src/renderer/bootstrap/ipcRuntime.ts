@@ -23,6 +23,7 @@ import type { MessageState } from '../application/ports/messagePort';
 import { usePluginDisplayElementStore } from '@stores/plugin/usePluginDisplayElementStore';
 import { subscribe } from '@api/modules/shared';
 import { useSettingsStore } from '@stores/useSettingsStore';
+import { IPC_NAMESPACES, type IpcNamespaceName } from '../ipc/namespaces';
 export const wallClockScheduler: SchedulerPort = {
   delay(callback, milliseconds) {
     const id = setTimeout(callback, milliseconds);
@@ -34,8 +35,10 @@ export const wallClockScheduler: SchedulerPort = {
   },
 };
 let supervisor: ConnectionSupervisor<IpcConnection> | undefined;
-const messagePorts = new Map<string, SdkMessagePort>();
-function applicationMessages(namespace: string): SdkMessagePort {
+const messagePorts = new Map<IpcNamespaceName, SdkMessagePort>();
+const ELEMENT = IPC_NAMESPACES.element.name;
+const ELEMENT_NOTE = IPC_NAMESPACES.elementNote.name;
+function applicationMessages(namespace: IpcNamespaceName): SdkMessagePort {
   supervisor ??= new ConnectionSupervisor(
     {
       connect: () =>
@@ -73,7 +76,7 @@ export function createKeyLimiterCoordinator(
 ): KeyLimiterIpcCoordinator {
   return new KeyLimiterIpcCoordinator({
     ...options,
-    messages: applicationMessages('element'),
+    messages: applicationMessages(ELEMENT),
     scheduler: wallClockScheduler,
   });
 }
@@ -102,12 +105,13 @@ export function startRenderMessages(): () => Promise<void> {
   };
   // Element's replay renders (OrbitRender) over the game's `element` channel.
   const elementRenders = new ElementRenderIpcCoordinator(
-    applicationMessages('element'),
+    applicationMessages(ELEMENT),
     surface,
     wallClockScheduler,
   );
+  // ElementNoteMod places the in-game viewers.
   const viewers = new NativeViewerIpcCoordinator(
-    applicationMessages('element'),
+    applicationMessages(ELEMENT_NOTE),
     {
       describe: (sessionId) => invoke('dmnote_native_describe', { sessionId }),
       onChanged: (listener) => subscribe('native-viewers:changed', listener),
@@ -127,7 +131,7 @@ export function startRenderMessages(): () => Promise<void> {
   );
   // TUFReplay saves these counts with each run and replays count apart from them.
   const keyCounters = new KeyCounterIpcCoordinator(
-    applicationMessages('element'),
+    applicationMessages(ELEMENT),
     {
       read: () => invoke<KeyCounts>('keys_get_counters'),
       beginReplay: (counters) => invoke('keys_replay_begin', { counters }),
@@ -136,7 +140,7 @@ export function startRenderMessages(): () => Promise<void> {
   );
   // Each Element profile keeps its own key viewers; the game says when to swap them.
   const profileKeyViewers = new ProfileKeyViewersIpcCoordinator(
-    applicationMessages('element'),
+    applicationMessages(ELEMENT),
     {
       owner: () => invoke<string | null>('profile_key_viewers_owner'),
       save: (path) => invoke('profile_key_viewers_save', { path }),
@@ -160,12 +164,12 @@ export function startRenderMessages(): () => Promise<void> {
   );
   return stop;
 }
-/** An app the game opened (Auto open/close ElementNote) closes with the game. */
+/** An app the game opened (ElementNoteMod's auto open/close) closes with the game. */
 export async function startGameOwnedLifetime(): Promise<void> {
   const launch = await appApi.launchContext().catch(() => null);
   if (!launch?.launchedByGame) return;
   quitWhenGameLeaves(
-    applicationMessages('element'),
+    applicationMessages(ELEMENT_NOTE),
     wallClockScheduler,
     () => void appApi.quit(),
   );

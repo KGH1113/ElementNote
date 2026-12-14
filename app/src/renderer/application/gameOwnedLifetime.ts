@@ -8,7 +8,7 @@ import type {
 export const GAME_EXIT_GRACE_MS = 5_000;
 
 /**
- * An app Element opened together with ADOFAI quits once the game
+ * An app ElementNoteMod opened together with ADOFAI quits once the game
  * has been gone for the grace period. Before the first connection nothing
  * happens, so a slow game start never closes the app.
  */

@@ -1,0 +1,10 @@
+{
+  "Id": "ElementNoteMod",
+  "DisplayName": "ElementNote",
+  "Author": "impl",
+  "Version": "1.6.0",
+  "ManagerVersion": "0.27.0",
+  "LoadAfter": ["Element"],
+  "AssemblyName": "ElementNoteMod.dll",
+  "EntryMethod": "ElementNoteMod.Main.Load"
+}
