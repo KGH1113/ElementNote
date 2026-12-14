@@ -1,0 +1,19 @@
+{
+  "name": "elementnote-repository",
+  "private": true,
+  "workspaces": [
+    "app"
+  ],
+  "scripts": {
+    "app:dev": "cd app && npm run tauri:dev",
+    "app:build": "npm run tauri:build -w @element/element-note",
+    "app:build:mac": "npm run tauri:build:mac -w @element/element-note",
+    "app:build:windows": "npm run tauri:build:windows -w @element/element-note",
+    "app:test": "npm run test -w @element/element-note",
+    "app:check": "npm run check -w @element/element-note",
+    "version:check": "node scripts/version.mjs check"
+  },
+  "overrides": {
+    "minimatch": "^11.0.1"
+  }
+}

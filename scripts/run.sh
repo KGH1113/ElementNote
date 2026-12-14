@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# One entry for building, checking and packaging ElementNote and ElementNoteMod.
+set -euo pipefail
+
+SCRIPTS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+usage() {
+  cat <<'EOF'
+Usage: ./scripts/run.sh <command> [args...]
+
+ElementNote (app/)
+  app-deps            Install locked npm packages and fetch Rust crates
+  app-dev             Open ElementNote with live frontend updates
+  app-check           Frontend checks (SDK, types, lint, format, tests) and Rust check, tests, clippy
+  app-test [filter]   Frontend unit tests
+  app-native-test [filter]  Rust tests
+  app-render-test     Isolated native render fixtures (macOS, no live input)
+  app-build           Build the frontend and the Rust backend without bundling
+  app-bundle          Build the macOS ElementNote.app (release), reused until its sources change
+
+ElementNoteMod (mod/)
+  mod-build           Build ElementNoteMod against Element's ElementKit (ELEMENT_REPO)
+  game-webview        Build the macOS in-game web layer (native/game-webview)
+  package             Stage build/<os>/ElementNoteMod with ElementNote inside, and zip it
+
+  version [check|set <x.y.z>]  The one version ElementNote and ElementNoteMod share
+
+Installing into the game: ./install.sh
+EOF
+}
+
+command_name="${1:-}"
+shift || true
+case "$command_name" in
+  app-*) exec "$SCRIPTS/app.sh" "$command_name" "$@" ;;
+  mod-build)
+    # shellcheck source=lib/common.sh
+    source "$SCRIPTS/lib/common.sh"
+    exec dotnet build "$MOD/ElementNoteMod.csproj" --configuration Release --nologo "-p:ElementRepo=$(element_repo)" "$@"
+    ;;
+  game-webview) exec "$SCRIPTS/game-webview.sh" "$@" ;;
+  package) exec "$SCRIPTS/package.sh" "$@" ;;
+  version) exec node "$SCRIPTS/version.mjs" "$@" ;;
+  "" | -h | --help | help) usage ;;
+  *)
+    printf 'Unknown command: %s\n\n' "$command_name" >&2
+    usage >&2
+    exit 2
+    ;;
+esac

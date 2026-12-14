@@ -15,7 +15,7 @@ upstream snapshot.
 - The existing editor connects to the v2 revisioned editor document through an
   adapter that preserves fields not exposed by the current UI.
 - Existing visual baselines remain unchanged. Migration boundaries and checks
-  are described in [`docs/features/element-note-upstream.md`](../../docs/features/element-note-upstream.md).
+  are described in [`docs/upstream.md`](../docs/upstream.md).
 
 ## Identity and storage
 
@@ -93,8 +93,7 @@ upstream snapshot.
 
 ## Licensing
 
-- ElementNote remains GPL-3.0-only and is excluded from the repository root's
-  proprietary license.
+- ElementNote remains GPL-3.0-only, as is the rest of this repository.
 - Original DM Note authors retain copyright in their contributions.
 - The retained upstream icon and in-app logo are credited in
   [`THIRD_PARTY_NOTICES.txt`](THIRD_PARTY_NOTICES.txt).

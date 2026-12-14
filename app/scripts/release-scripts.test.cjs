@@ -35,34 +35,26 @@ test('version sync writes the app version everywhere through the one version wri
     fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
     fs.writeFileSync(path.join(root, file), text);
   };
-  const writer = 'scripts/tasks/version/version.mjs';
+  const writer = 'scripts/version.mjs';
+  write(writer, fs.readFileSync(path.join(__dirname, '../..', writer), 'utf8'));
+  write('app/package.json', '{\n  "version": "2.3.4"\n}\n');
+  write('mod/Info.json', '{\n  "Version": "0.0.0"\n}\n');
   write(
-    writer,
-    fs.readFileSync(path.join(__dirname, '../../..', writer), 'utf8'),
+    'mod/ElementNoteMod.csproj',
+    '<Project>\n  <PropertyGroup>\n    <Version>0.0.0</Version>\n  </PropertyGroup>\n</Project>\n',
   );
-  write('apps/element-note/package.json', '{\n  "version": "2.3.4"\n}\n');
-  write('Element/Info.json', '{\n  "Version": "0.0.0"\n}\n');
+  write('app/src-tauri/tauri.conf.json', '{\n  "version": "0.0.0"\n}\n');
+  write('app/src-tauri/Cargo.toml', '[package]\nversion = "0.0.0"\n');
   write(
-    'apps/element-note/src-tauri/tauri.conf.json',
-    '{\n  "version": "0.0.0"\n}\n',
-  );
-  write(
-    'apps/element-note/src-tauri/Cargo.toml',
-    '[package]\nversion = "0.0.0"\n',
-  );
-  write(
-    'apps/element-note/src-tauri/Cargo.lock',
+    'app/src-tauri/Cargo.lock',
     '[[package]]\nname = "element-note"\nversion = "0.0.0"\n',
   );
   write(
     'package-lock.json',
-    '{\n  "packages": {\n    "apps/element-note": {\n      "name": "@element/element-note",\n      "version": "0.0.0"\n    }\n  }\n}\n',
+    '{\n  "packages": {\n    "app": {\n      "name": "@element/element-note",\n      "version": "0.0.0"\n    }\n  }\n}\n',
   );
-  write('apps/element-note/THIRD_PARTY_LICENSES.txt', '- element-note 0.0.0\n');
-  write(
-    'apps/element-note/README.md',
-    'upstream release URL must stay untouched\n',
-  );
+  write('app/THIRD_PARTY_LICENSES.txt', '- element-note 0.0.0\n');
+  write('app/README.md', 'upstream release URL must stay untouched\n');
 
   const result = syncVersion(root);
   assert.equal(
@@ -70,29 +62,24 @@ test('version sync writes the app version everywhere through the one version wri
     'ElementNote-v2.3.4-windows-x64-portable.zip',
   );
   const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
-  assert.equal(JSON.parse(read('Element/Info.json')).Version, '2.3.4');
+  assert.equal(JSON.parse(read('mod/Info.json')).Version, '2.3.4');
+  assert.match(
+    read('mod/ElementNoteMod.csproj'),
+    /<Version>2\.3\.4<\/Version>/,
+  );
   assert.equal(
-    JSON.parse(read('apps/element-note/src-tauri/tauri.conf.json')).version,
+    JSON.parse(read('app/src-tauri/tauri.conf.json')).version,
     '2.3.4',
   );
-  assert.match(
-    read('apps/element-note/src-tauri/Cargo.toml'),
-    /version = "2\.3\.4"/,
-  );
-  assert.match(
-    read('apps/element-note/src-tauri/Cargo.lock'),
-    /version = "2\.3\.4"/,
-  );
+  assert.match(read('app/src-tauri/Cargo.toml'), /version = "2\.3\.4"/);
+  assert.match(read('app/src-tauri/Cargo.lock'), /version = "2\.3\.4"/);
   assert.equal(
-    JSON.parse(read('package-lock.json')).packages['apps/element-note'].version,
+    JSON.parse(read('package-lock.json')).packages.app.version,
     '2.3.4',
   );
+  assert.equal(read('app/THIRD_PARTY_LICENSES.txt'), '- element-note 2.3.4\n');
   assert.equal(
-    read('apps/element-note/THIRD_PARTY_LICENSES.txt'),
-    '- element-note 2.3.4\n',
-  );
-  assert.equal(
-    read('apps/element-note/README.md'),
+    read('app/README.md'),
     'upstream release URL must stay untouched\n',
   );
 });
