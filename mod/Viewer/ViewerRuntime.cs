@@ -36,6 +36,19 @@ internal sealed class ViewerRuntime : IDisposable
     Status = _session.Status;
   }
 
+  /// <summary>
+  /// Screen pixels per desktop unit (point or DIP) of the game view, the unit
+  /// ElementNote pages are drawn in; false until the web layer knows the view.
+  /// </summary>
+  public bool TryGetDesktopUnit(out float unit)
+  {
+    unit = 0;
+    if (_host == null || !_host.TryGetViewSize(out Vector2 view) || Screen.width <= 0)
+      return false;
+    unit = Screen.width / view.x;
+    return unit > 0 && !float.IsInfinity(unit);
+  }
+
   public KeyViewerEditResult Edit(string kind)
   {
     KeyViewerEditResult result = _tabs.Open(kind);

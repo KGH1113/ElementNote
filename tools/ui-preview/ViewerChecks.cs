@@ -57,8 +57,7 @@ namespace Element.Editor
         (action, exception) => Debug.LogException(exception));
       host.SetFonts(new OverlayFonts(font, font.material, catalog, catalog));
       host.ConfigureLayouts(settings.OverlayLayouts);
-      var viewers = new PreviewKeyViewers(screenWidth);
-      var editor = new OverlayEditorScreen(host, viewers, font, _ => { }, settings);
+      var editor = new OverlayEditorScreen(host, font, _ => { }, settings);
       var eventsRoot = new GameObject("Fixture events", typeof(EventSystem));
       // Batch edit mode does not run EventSystem's play-mode lifecycle.
       Call(eventsRoot.GetComponent<EventSystem>(), "OnEnable");
@@ -131,6 +130,25 @@ namespace Element.Editor
         SaveFrame(camera, texture, canvases, name + (i == 0 ? "-hand" : "-foot"));
       }
       Assert(host.LayoutTargets.OfType<ModOverlayElement>().Count() == 2, "Two viewers");
+
+      // A viewer Element moved from its old ElementNote viewer: Element hands over
+      // the old Scale, and out of the editor the viewer comes back at the size
+      // players saw (two pixels per point here), kept in the layout once.
+      var moved = host.LayoutTargets.OfType<ModOverlayElement>().First();
+      moved.Settings.Mod.Data = "{\"Limb\":0,\"LegacyScale\":1.25}";
+      moved.Settings.Scale = 1;
+      moved.Apply();
+      moved.UpdateSurface(new Rect(4, 4, 100, 100), true, new List<Rect>());
+      Assert(moved.Settings.Scale == 1 && moved.Settings.Mod.Data.Contains("1.25"), "The layout editor leaves the old scale alone");
+      host.SetVisible(true);
+      host.SetLayoutPreview(false);
+      moved.UpdateSurface(new Rect(5, 5, 100, 100), true, new List<Rect>());
+      moved.UpdateSurface(new Rect(6, 6, 100, 100), true, new List<Rect>());
+      float expected = 1.25f * 2 / Mathf.Sqrt(screenWidth / 1920f * (screenHeight / 1080f));
+      Assert(Mathf.Abs(moved.Settings.Scale - expected) < .001f && moved.Settings.Mod.Data.Contains("\"LegacyScale\":0"),
+        "A moved viewer keeps the size players saw: " + moved.Settings.Scale + " / " + expected + " " + moved.Settings.Mod.Data);
+      moved.UpdateSurface(new Rect(7, 7, 100, 100), true, new List<Rect>());
+      Assert(Mathf.Abs(moved.Settings.Scale - expected) < .001f, "It is worked out once");
       Preview.Close();
       _refresh = null;
       camera.targetTexture = null;

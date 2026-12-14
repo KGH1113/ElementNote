@@ -14,6 +14,13 @@ and store one of these JSON strings in `Mod.Data`.
 | Hand | `{"Limb":0}` |
 | Foot | `{"Limb":1}` |
 
+A viewer Element moved from its old ElementNote viewer also carries
+`"LegacyScale"`: the old Scale, which counted the page's CSS pixels in desktop
+units (points or DIPs). Element saves such a viewer at scale 1. The first time
+its page and the game view are known outside the layout editor, ElementNoteMod
+works out the scale players saw (`LegacyViewerScale`), keeps it with
+ElementKit's `e.Keep(scale)` and sets `LegacyScale` to 0.
+
 For example, a customized placement with `LayoutVersion = 1`, `Anchor = Center`,
 `OffsetX = 120`, `OffsetY = 80`, `Scale = 1` keeps the offsets on the layout.
 Preserve the original anchor, offsets, scale and Grow from setting when migrating.
