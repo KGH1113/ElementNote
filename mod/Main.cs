@@ -19,6 +19,7 @@ public static class Main
   private static ElementNoteAppLauncher _launcher;
   private static ElementNoteAppSync _app;
   private static ElementNoteIpcChannel _ipc;
+  private static bool _waitsForElement;
   internal static ViewerRuntime Viewers { get; private set; }
 
   public static bool Load(UnityModManager.ModEntry mod)
@@ -30,7 +31,7 @@ public static class Main
     mod.OnUpdate = (_, _) => Viewers?.Tick();
     mod.OnGUI = _ =>
     {
-      if (SettingsView.Draw(_settings))
+      if (SettingsView.Draw(_settings, _waitsForElement))
         _app?.Apply(_settings.AutoOpenCloseApp);
     };
     mod.OnSaveGUI = entry => _settings.Save(entry);
@@ -57,6 +58,12 @@ public static class Main
   {
     if (_app != null)
       return;
+    _waitsForElement = OldElement.IsRunning();
+    if (_waitsForElement)
+    {
+      LogWarning("This Element is older than ElementNoteMod needs. ElementNoteMod stays off until Element is updated.");
+      return;
+    }
     try
     {
       Viewers = new ViewerRuntime(mod.Path, _launcher.OpenIfClosed, LogError, LogWarning);

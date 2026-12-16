@@ -7,8 +7,11 @@ internal static class SettingsView
 {
   private static readonly bool Korean = UnityEngine.Application.systemLanguage == SystemLanguage.Korean;
 
-  public static bool Draw(ElementNoteModSettings settings)
+  /// <param name="waitsForElement">Element is too old, so the mod stays off.</param>
+  public static bool Draw(ElementNoteModSettings settings, bool waitsForElement)
   {
+    if (waitsForElement)
+      GUILayout.Label(Korean ? "Element를 업데이트하면 켜져요." : "Update Element to turn this on.");
     bool autoOpen = GUILayout.Toggle(
       settings.AutoOpenCloseApp,
       Korean ? " 게임과 함께 ElementNote 열고 닫기" : " Open and close ElementNote with the game"
