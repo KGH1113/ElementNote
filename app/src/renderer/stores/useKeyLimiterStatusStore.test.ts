@@ -127,4 +127,20 @@ describe('useKeyLimiterStatusStore', () => {
       },
     });
   });
+
+  it('keeps the game link apart from the limiter channel and resets both', () => {
+    const store = useKeyLimiterStatusStore.getState();
+    expect(store.gameState).toBe('connecting');
+    store.setGameState('ready');
+    store.setConnectionState('unavailable');
+    expect(useKeyLimiterStatusStore.getState()).toMatchObject({
+      gameState: 'ready',
+      connectionState: 'unavailable',
+    });
+    store.reset();
+    expect(useKeyLimiterStatusStore.getState()).toMatchObject({
+      gameState: 'connecting',
+      connectionState: 'disconnected',
+    });
+  });
 });

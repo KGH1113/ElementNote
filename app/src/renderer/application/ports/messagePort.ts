@@ -3,6 +3,8 @@ export type MessageState =
   | 'connecting'
   | 'ready'
   | 'retrying'
+  /** The game answers, but nothing offers this channel (its mod is off or missing). */
+  | 'unavailable'
   | 'version-mismatch'
   | 'disposed';
 export interface MessageMetadata {

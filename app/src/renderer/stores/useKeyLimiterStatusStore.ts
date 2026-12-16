@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { MessageState } from '@src/renderer/application/ports/messagePort';
 import type { KeyLimiterSyncRequest } from '@src/renderer/ipc/keyLimiterSnapshot';
 import type {
   KeyLimiterConnectionState,
@@ -19,11 +20,15 @@ export interface KeyLimiterAcknowledgement {
 }
 
 interface KeyLimiterStatusState {
+  /** The game link itself: ElementNoteMod's `element-note` channel. */
+  gameState: MessageState;
+  /** Element's old key limiter channel; only a game that still offers it answers. */
   connectionState: KeyLimiterConnectionState;
   deliveryState: KeyLimiterDeliveryState;
   latestRevision: number;
   lastAcknowledgement: KeyLimiterAcknowledgement | null;
   error: string | null;
+  setGameState: (gameState: MessageState) => void;
   setConnectionState: (
     connectionState: KeyLimiterConnectionState,
     error?: unknown,
@@ -55,6 +60,7 @@ function clearCompletionTimer(): void {
 }
 
 const initialState = {
+  gameState: 'connecting' as MessageState,
   connectionState: 'disconnected' as KeyLimiterConnectionState,
   deliveryState: 'idle' as KeyLimiterDeliveryState,
   latestRevision: 0,
@@ -65,6 +71,7 @@ const initialState = {
 export const useKeyLimiterStatusStore = create<KeyLimiterStatusState>(
   (set, get) => ({
     ...initialState,
+    setGameState: (gameState) => set({ gameState }),
     setConnectionState: (connectionState, error) => {
       set({
         connectionState,

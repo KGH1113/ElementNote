@@ -191,7 +191,9 @@
   },
   "keyLimiter": {
     "connecting": "正在連接冰與火之舞",
-    "connected": "Element 已連線",
+    "connected": "已連線冰與火之舞",
+    "unavailable": "未連線至 ElementNoteMod",
+    "disconnected": "無法連接冰與火之舞",
     "sending": "正在傳送變更",
     "applied": "已套用至冰與火之舞",
     "released": "已解除按鍵限制",
