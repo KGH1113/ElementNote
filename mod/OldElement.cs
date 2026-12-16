@@ -12,8 +12,8 @@ namespace ElementNoteMod;
 /// </summary>
 internal static class OldElement
 {
-  // Inlined when built: the level of the ElementKit this build compiled against.
-  private const int BuiltFor = ElementKit.Kit.ApiLevel;
+  // Inlined when built: the version of the ElementKit this build compiled against.
+  private const int BuiltFor = ElementKit.Kit.ApiVersion;
 
   public static bool IsRunning()
   {
@@ -28,11 +28,12 @@ internal static class OldElement
         continue;
       try
       {
-        object level = assembly
+        // An Element from before ApiVersion has only ApiLevel, which counted the old API.
+        object version = assembly
           .GetType("ElementKit.Kit")
-          ?.GetField("ApiLevel", BindingFlags.Public | BindingFlags.Static)
+          ?.GetField("ApiVersion", BindingFlags.Public | BindingFlags.Static)
           ?.GetRawConstantValue();
-        return level is not int running || running < BuiltFor;
+        return version is not int running || running < BuiltFor;
       }
       catch (Exception)
       {
