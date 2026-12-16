@@ -11,11 +11,9 @@ namespace ElementNoteMod.Viewer;
 public sealed class ViewerElement : OverlayElement<ViewerSettings>
 {
   private readonly ViewerPage _page;
-  private readonly State<string> _message = new("");
   private ViewerRuntime _runtime;
   private bool _placed;
-  private bool _korean;
-  private NativeViewerStatus? _status;
+  private bool _shown;
 
   public ViewerElement() => _page = new ViewerPage(this);
 
@@ -37,16 +35,15 @@ public sealed class ViewerElement : OverlayElement<ViewerSettings>
       runtime?.Place(_page);
     _runtime = runtime;
     KeepLegacySize(e, runtime);
-    NativeViewerStatus status = runtime?.Status ?? NativeViewerStatus.WaitingForApp;
-    if (status == NativeViewerStatus.Attached && !_page.Loaded && e.Shown)
-      status = NativeViewerStatus.NoViewerTab;
-    if (_status != status || _korean != e.Korean)
-    {
-      _korean = e.Korean;
-      _status = status;
-      _message.Value = ViewerMessages.For(status, e.Korean);
-    }
+    _shown = e.Shown;
     return _page.Size;
+  }
+
+  // Why the page shows or not, for the toolbar.
+  private NativeViewerStatus Status()
+  {
+    NativeViewerStatus status = Main.Viewers?.Status ?? NativeViewerStatus.WaitingForApp;
+    return status == NativeViewerStatus.Attached && !_page.Loaded && _shown ? NativeViewerStatus.NoViewerTab : status;
   }
 
   // A viewer Element moved from its old ElementNote viewer comes back at the
@@ -64,14 +61,15 @@ public sealed class ViewerElement : OverlayElement<ViewerSettings>
   }
 
   // Everything the viewer has: ElementNote edits its tab, so it has no editing screen.
-  // Why the page doesn't show, or what a press did, reads on the status line over Edit key viewer.
+  // Why the page doesn't show reads on the status line over Edit key viewer; what a press did, as a notice.
   protected override View Toolbar(EditorViewModel<ViewerSettings> vm)
   {
     string open = vm.L("ElementNote에서 이 탭을 열어요", "Open this tab in ElementNote");
+    Polled<string> problem = vm.Poll(() => ViewerMessages.For(Status(), vm.Korean));
     return Bar(
       Grip(),
       Picker("", new[] { vm.L("손", "Hand"), vm.L("발", "Foot") }, Bind(() => vm.Settings.Limb)),
-      Edit(vm).Hint(() => _message.Value.Length > 0 ? _message.Value : open),
+      Edit(vm).Hint(() => problem.Value.Length > 0 ? problem.Value : open),
       Separator(),
       GrowFromButton()
     );
@@ -80,13 +78,19 @@ public sealed class ViewerElement : OverlayElement<ViewerSettings>
   private View Edit(EditorViewModel<ViewerSettings> vm) =>
     Button(vm.L("키뷰어 편집", "Edit key viewer"), () =>
     {
-      KeyViewerEditResult result = Main.Viewers?.Edit(Kind(vm.Settings.Limb)) ?? KeyViewerEditResult.Failed;
-      _message.Value = result switch
+      switch (Main.Viewers?.Edit(Kind(vm.Settings.Limb)) ?? KeyViewerEditResult.Failed)
       {
-        KeyViewerEditResult.Opened => "",
-        KeyViewerEditResult.AppClosed => vm.L("ElementNote가 열리면 이 탭을 보여요.", "This tab will open when ElementNote connects."),
-        KeyViewerEditResult.AppOutdated => vm.L("ElementNote를 업데이트해 주세요.", "Update ElementNote to open this tab."),
-        _ => vm.L("탭을 열지 못했어요. ElementNote를 다시 열어 주세요.", "Couldn’t open this tab. Reopen ElementNote.")
-      };
+        case KeyViewerEditResult.Opened:
+          break;
+        case KeyViewerEditResult.AppClosed:
+          vm.Notice(vm.L("ElementNote가 열리면 이 탭을 보여요.", "This tab will open when ElementNote connects."));
+          break;
+        case KeyViewerEditResult.AppOutdated:
+          vm.Notice(vm.L("ElementNote를 업데이트해 주세요.", "Update ElementNote to open this tab."), warning: true);
+          break;
+        default:
+          vm.Notice(vm.L("탭을 열지 못했어요. ElementNote를 다시 열어 주세요.", "Couldn’t open this tab. Reopen ElementNote."), warning: true);
+          break;
+      }
     });
 }
