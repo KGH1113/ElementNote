@@ -25,7 +25,15 @@ ElementNoteMod (mod/)
   ui-check            Preview the viewer in Element's layout editor
   package             Stage build/<os>/ElementNoteMod with ElementNote inside, and zip it
 
+Release (docs/releasing.md)
+  release [--yes]     On main: package CD's builds of this commit with ElementNoteMod for macOS and
+                      Windows and publish GitHub release v<version>; asks before publishing
+  release-assets [macos=<zip>] [windows=<zip>]
+                      Check both packages (default build/ElementNoteMod-<os>.zip) and write
+                      build/ElementNoteMod.update.json, the manifest Element downloads
+
   version [check|set <x.y.z>]  The one version ElementNote and ElementNoteMod share
+  audit               No upstream DM Note identity, removed files or broken Markdown links
 
 Installing into the game: ./install.sh
 EOF
@@ -44,7 +52,10 @@ case "$command_name" in
   native-webview-check) exec "$SCRIPTS/game-webview.sh" --check ;;
   ui-check) exec bash "$SCRIPTS/../tools/ui-preview/run.sh" ;;
   package) exec "$SCRIPTS/package.sh" "$@" ;;
+  release) exec "$SCRIPTS/release.sh" "$@" ;;
+  release-assets) exec node "$SCRIPTS/release-assets.mjs" "$@" ;;
   version) exec node "$SCRIPTS/version.mjs" "$@" ;;
+  audit) exec node "$SCRIPTS/audit.mjs" "$@" ;;
   "" | -h | --help | help) usage ;;
   *)
     printf 'Unknown command: %s\n\n' "$command_name" >&2

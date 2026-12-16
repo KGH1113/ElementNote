@@ -37,3 +37,4 @@ ELEMENTNOTE_WINDOWS_ZIP=/path/ElementNote-v1.6.0-windows-x64-portable.zip \
 - Windows 앱은 Windows PC에서 `scripts/windows/app.ps1`(또는 `npm run app:build:windows`)로 만든 포터블 zip을 `ELEMENTNOTE_WINDOWS_ZIP`으로 넘깁니다.
 - `ELEMENTNOTE_SKIP_APP=1`이면 앱 없이 모드만 담습니다.
 - 모드는 Element 소스의 ElementKit에 맞춰 빌드합니다(`ELEMENT_REPO`, 기본 `../impl-resourcepack`).
+- GitHub 릴리스는 CD가 빌드한 두 앱으로 `./scripts/run.sh release`가 만듭니다: [릴리스](releasing.md).

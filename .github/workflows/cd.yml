@@ -1,0 +1,161 @@
+name: CD
+
+# Merging to main builds what a release ships besides ElementNoteMod itself:
+# ElementNote for macOS and Windows and the Windows in-game web layer.
+# `./scripts/run.sh release`, on a Mac with the game, downloads this commit's
+# builds, builds ElementNoteMod around them and publishes the release Element
+# downloads (docs/releasing.md). Run it by hand on another branch
+# (gh workflow run cd.yml --ref dev) to get Windows test builds.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cd-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Shared version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: ElementNote and ElementNoteMod share one version
+        run: ./scripts/run.sh version
+
+  element-note:
+    name: ElementNote (${{ matrix.os }})
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      CARGO_TERM_COLOR: always
+      # The ASIO audio backend generates its bindings with libclang.
+      LIBCLANG_PATH: C:\Program Files\LLVM\bin
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app/src-tauri
+          cache-on-failure: true
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Clean macOS release build
+        if: runner.os == 'macOS'
+        run: |
+          rm -rf app/src-tauri/target
+          ./scripts/run.sh app-bundle
+          APP=app/src-tauri/target/release/bundle/macos/ElementNote.app
+          plist() { /usr/libexec/PlistBuddy -c "Print :$1" "$APP/Contents/Info.plist"; }
+          test -d "$APP/Contents/Resources/ElementNote.app" || { echo "::error::The Dock helper app is missing."; exit 1; }
+          for file in LICENSE UPSTREAM.md DIFFERENCES.md THIRD_PARTY_NOTICES.txt THIRD_PARTY_LICENSES.txt; do
+            test -f "$APP/Contents/Resources/$file" || { echo "::error::The app is missing $file."; exit 1; }
+          done
+          test "$(plist CFBundleIdentifier)" = io.github.kgh1113.elementnote || { echo "::error::Unexpected bundle identifier $(plist CFBundleIdentifier)."; exit 1; }
+          test "$(plist CFBundleShortVersionString)" = "$(./scripts/run.sh version)" || { echo "::error::The app is $(plist CFBundleShortVersionString), not the shared version."; exit 1; }
+          codesign --verify --deep --strict "$APP"
+          # ditto keeps the signature and executable modes upload-artifact would drop.
+          ditto -c -k --keepParent "$APP" "$RUNNER_TEMP/ElementNote.app.zip"
+
+      - name: Upload macOS app
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v4
+        with:
+          name: element-note-macos-app
+          path: ${{ runner.temp }}/ElementNote.app.zip
+          if-no-files-found: error
+
+      - name: Build Windows portable ZIP
+        if: runner.os == 'Windows'
+        run: npm run app:build:windows
+
+      - name: Verify Windows portable ZIP
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $version = (Get-Content app/package.json | ConvertFrom-Json).version
+          $name = "ElementNote-v$version-windows-x64-portable"
+          $zip = "app/dist/portable/$name.zip"
+          if (-not (Test-Path $zip)) { throw "Missing $zip" }
+          $unpack = Join-Path $env:RUNNER_TEMP "element-note-portable"
+          Expand-Archive -Path $zip -DestinationPath $unpack -Force
+          $root = Join-Path $unpack $name
+          @(
+            'element-note.exe',
+            'LICENSE',
+            'UPSTREAM.md',
+            'DIFFERENCES.md',
+            'THIRD_PARTY_NOTICES.txt',
+            'THIRD_PARTY_LICENSES.txt'
+          ) | ForEach-Object {
+            if (-not (Test-Path (Join-Path $root $_))) { throw "Missing portable file: $_" }
+          }
+          if (Get-ChildItem $root -Recurse -File | Select-String -SimpleMatch 'com.dmnote.desktop','CN=esihunc') {
+            throw 'Upstream package identity remains in the portable output.'
+          }
+
+      - name: Upload Windows portable ZIP
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: element-note-windows-portable
+          path: app/dist/portable/*.zip
+          if-no-files-found: error
+
+  windows-webview:
+    name: Windows in-game web layer
+    needs: version
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build with MSVC
+        shell: pwsh
+        run: ./scripts/windows/game-webview.ps1 -Source (Resolve-Path native/game-webview) -Output (Join-Path $env:RUNNER_TEMP game-webview)
+
+      # A release ships only a library that passed the probe.
+      - name: Smoke probe
+        shell: pwsh
+        run: ./scripts/windows/game-webview-smoke.ps1 -Build (Join-Path $env:RUNNER_TEMP game-webview) -Shots (Join-Path $env:RUNNER_TEMP smoke-shots)
+
+      - name: Upload the library
+        uses: actions/upload-artifact@v4
+        with:
+          name: element-game-webview-windows
+          path: ${{ runner.temp }}/game-webview/ElementGameWebView.dll
+          if-no-files-found: error
+
+      - name: Upload smoke screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-webview-smoke-shots
+          path: ${{ runner.temp }}/smoke-shots
+          if-no-files-found: ignore

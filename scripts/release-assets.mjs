@@ -1,0 +1,160 @@
+#!/usr/bin/env node
+// Writes build/ElementNoteMod.update.json, the manifest Element reads from
+// https://github.com/KGH1113/ElementNote/releases/latest/download/ before it
+// downloads v<version>/<asset> (GitHubElementNoteModSource.cs in Element):
+//   { "schemaVersion": 1, "version": "1.6.0",
+//     "packages": { "macos":   { "asset": "ElementNoteMod-macos.zip", "bytes": 1, "sha256": "…" },
+//                   "windows": { "asset": "ElementNoteMod-windows.zip", … } } }
+// Each package is first checked the way Element checks it before installing:
+// one ElementNoteMod/ folder UMM can load, at the shared version, within
+// Element's size limits.
+//   node scripts/release-assets.mjs [macos=<zip>] [windows=<zip>]
+// Without arguments it reads build/ElementNoteMod-<os>.zip (scripts/package.sh).
+import { execFileSync } from 'node:child_process';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const MOD = 'ElementNoteMod';
+const MANIFEST = path.join(root, 'build', `${MOD}.update.json`);
+// Element's limits: GitHubElementNoteModSource and ModsFolderElementNoteMod.
+const MAXIMUM_PACKAGE_BYTES = 256 * 1024 * 1024;
+const MAXIMUM_UNPACKED_BYTES = 512 * 1024 * 1024;
+// What Element checks before it moves a package in, and what the mod loads.
+const COMMON_FILES = [
+  'Info.json',
+  'AdofaiIpc.Contracts.dll',
+  'AdofaiIpc.Loader.dll',
+  'ipc/AdofaiIpc.Runtime.dll',
+  'ipc/manifest.json',
+];
+const PLATFORM_FILES = {
+  macos: ['native/libElementGameWebView.dylib', 'ElementNote/macos/ElementNote.app.zip'],
+  windows: ['native/ElementGameWebView.dll', 'ElementNote/windows/element-note.exe'],
+};
+const SHA256 = /^[0-9a-f]{64}$/;
+
+function fail(message) {
+  console.error(`Error: ${message}`);
+  process.exit(1);
+}
+
+// A path inside the current folder as it is typed there; any other in full.
+function relative(file) {
+  const inside = path.relative(process.cwd(), file);
+  return inside && !inside.startsWith('..') && !path.isAbsolute(inside) ? inside : file;
+}
+
+function unzip(args) {
+  return execFileSync('unzip', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+}
+
+function sharedVersion() {
+  try {
+    return execFileSync(process.execPath, [path.join(root, 'scripts', 'version.mjs'), 'check'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'inherit'],
+    }).trim();
+  } catch {
+    process.exit(1);
+  }
+}
+
+function sha256(file) {
+  const hash = crypto.createHash('sha256');
+  const descriptor = fs.openSync(file, 'r');
+  const buffer = Buffer.alloc(1024 * 1024);
+  try {
+    let read;
+    while ((read = fs.readSync(descriptor, buffer, 0, buffer.length, null)) > 0) {
+      hash.update(buffer.subarray(0, read));
+    }
+  } finally {
+    fs.closeSync(descriptor);
+  }
+  return hash.digest('hex');
+}
+
+function packageEntry(platform, zip, version) {
+  const asset = `${MOD}-${platform}.zip`;
+  if (!fs.existsSync(zip)) {
+    fail(
+      `The ${platform} package is missing: ${relative(zip)}. Package both OSes (docs/bundled-app.md) or pass ${platform}=<zip>.`,
+    );
+  }
+  if (path.basename(zip) !== asset) fail(`Element downloads the ${platform} package as ${asset}; rename ${relative(zip)}.`);
+  const bytes = fs.statSync(zip).size;
+  if (bytes <= 0 || bytes > MAXIMUM_PACKAGE_BYTES) {
+    fail(`${asset} is ${bytes} bytes; Element accepts 1 byte to ${MAXIMUM_PACKAGE_BYTES} bytes.`);
+  }
+
+  let listing;
+  try {
+    listing = unzip(['-Z1', zip]).split('\n').filter(Boolean);
+  } catch {
+    fail(`${asset} is not a zip archive unzip can read.`);
+  }
+  const outside = listing.find(
+    (entry) => !entry.startsWith(`${MOD}/`) || entry.split('/').includes('..') || entry.includes('\\'),
+  );
+  if (outside) fail(`${asset} must hold one ${MOD}/ folder and nothing beside it; it has ${outside}.`);
+  const entries = new Set(listing);
+  for (const file of [...COMMON_FILES, ...PLATFORM_FILES[platform]]) {
+    if (!entries.has(`${MOD}/${file}`)) fail(`${asset} is missing ${MOD}/${file}.`);
+  }
+
+  let info;
+  try {
+    info = JSON.parse(unzip(['-p', zip, `${MOD}/Info.json`]).replace(/^﻿/, ''));
+  } catch {
+    info = null;
+  }
+  if (typeof info !== 'object' || info === null) fail(`${asset} has an ${MOD}/Info.json that is not valid JSON.`);
+  if (info.Id !== MOD) fail(`${asset} is not ${MOD}: its Info.json says Id ${info.Id}.`);
+  if (info.Version !== version) fail(`${asset} is ${MOD} ${info.Version}, but this release is ${version}. Package it again.`);
+  if (!info.AssemblyName || !entries.has(`${MOD}/${info.AssemblyName}`)) {
+    fail(`${asset} lacks its assembly ${MOD}/${info.AssemblyName}.`);
+  }
+
+  const unpacked = Number(/(\d+) bytes uncompressed/.exec(unzip(['-Zt', zip]))?.[1]);
+  if (!Number.isFinite(unpacked) || unpacked > MAXIMUM_UNPACKED_BYTES) {
+    fail(`${asset} unpacks to ${unpacked} bytes; Element unpacks at most ${MAXIMUM_UNPACKED_BYTES} bytes.`);
+  }
+
+  const digest = sha256(zip);
+  if (!SHA256.test(digest)) fail(`Could not hash ${asset}.`);
+  return { asset, bytes, sha256: digest };
+}
+
+const zips = {
+  macos: path.join(root, 'build', `${MOD}-macos.zip`),
+  windows: path.join(root, 'build', `${MOD}-windows.zip`),
+};
+for (const argument of process.argv.slice(2)) {
+  if (argument === '-h' || argument === '--help') {
+    console.log('Usage: ./scripts/run.sh release-assets [macos=<zip>] [windows=<zip>]');
+    process.exit(0);
+  }
+  const separator = argument.indexOf('=');
+  const platform = argument.slice(0, separator);
+  if (separator < 0 || !(platform in zips)) {
+    fail(`Unknown argument: ${argument}. Use macos=<zip> or windows=<zip>.`);
+  }
+  zips[platform] = path.resolve(argument.slice(separator + 1));
+}
+
+const version = sharedVersion();
+// Element offers ElementNoteMod to players of both OSes, so a release carries both.
+const packages = {};
+for (const platform of Object.keys(zips)) {
+  packages[platform] = packageEntry(platform, zips[platform], version);
+}
+const manifest = `${JSON.stringify({ schemaVersion: 1, version, packages }, null, 2)}\n`;
+fs.mkdirSync(path.dirname(MANIFEST), { recursive: true });
+const temporary = `${MANIFEST}.${process.pid}.tmp`;
+fs.writeFileSync(temporary, manifest);
+fs.renameSync(temporary, MANIFEST);
+console.log(`Wrote ${relative(MANIFEST)}`);
+process.stdout.write(manifest);
