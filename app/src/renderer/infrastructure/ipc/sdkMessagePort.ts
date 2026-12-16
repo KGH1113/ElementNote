@@ -7,14 +7,29 @@ import type {
   MessageMetadata,
   MessagePort,
   MessageState,
+  SchedulerPort,
   Unsubscribe,
 } from '../../application/ports/messagePort';
 import { protocolMajorOf } from '../../ipc/namespaces';
+
+/** How long a namespace may stay unanswered before it counts as not offered. */
+export const UNAVAILABLE_GRACE_MS = 1500;
+const timerScheduler: SchedulerPort = {
+  delay(callback, milliseconds) {
+    const id = setTimeout(callback, milliseconds);
+    return () => clearTimeout(id);
+  },
+  repeat(callback, milliseconds) {
+    const id = setInterval(callback, milliseconds);
+    return () => clearInterval(id);
+  },
+};
 
 /** Maps SDK lifecycle into the application port; feature code does not own sockets. */
 export class SdkMessagePort implements MessagePort {
   state: MessageState = 'connecting';
   private channel?: IpcChannel;
+  private grace?: Unsubscribe;
   private readonly lifecycle: Unsubscribe[] = [];
   private readonly stateListeners = new Set<
     (state: MessageState, error?: unknown) => void
@@ -25,7 +40,11 @@ export class SdkMessagePort implements MessagePort {
     listener: (payload: unknown, metadata: MessageMetadata) => void;
     cancel?: Unsubscribe;
   }> = [];
-  constructor(connection: Promise<IpcConnection>, namespace: string) {
+  constructor(
+    connection: Promise<IpcConnection>,
+    namespace: string,
+    private readonly scheduler: SchedulerPort = timerScheduler,
+  ) {
     void connection
       .then((client) => {
         this.channel = client.namespace(namespace, protocolMajorOf(namespace));
@@ -33,10 +52,11 @@ export class SdkMessagePort implements MessagePort {
         const update = (
           state: IpcConnectionState = client.state,
           error?: unknown,
+          settled = false,
         ) => {
-          this.setState(
+          const next: MessageState =
             state === 'incompatible' ||
-              this.channel.error?.code === 'feature_protocol_mismatch'
+            this.channel.error?.code === 'feature_protocol_mismatch'
               ? 'version-mismatch'
               : state === 'closed'
                 ? 'disposed'
@@ -48,9 +68,20 @@ export class SdkMessagePort implements MessagePort {
                       ? 'ready'
                       : this.channel.status === 'error'
                         ? 'disconnected'
-                        : 'connecting',
-            error,
-          );
+                        : 'unavailable';
+          // Bound the entire wait for the namespace, including registration.
+          // Repeated transport and status notices must not restart the clock.
+          if (next === 'unavailable' && !settled && this.state !== next) {
+            if (this.grace) return;
+            this.setState('connecting', error);
+            this.grace = this.scheduler.delay(() => {
+              this.grace = undefined;
+              update(client.state, undefined, true);
+            }, UNAVAILABLE_GRACE_MS);
+            return;
+          }
+          this.cancelGrace();
+          this.setState(next, error);
         };
         const resume = () => {
           if (document.visibilityState === 'visible') client.checkConnection();
@@ -148,7 +179,12 @@ export class SdkMessagePort implements MessagePort {
   setConnectionState(state: MessageState, error?: unknown): void {
     this.setState(state, error);
   }
+  private cancelGrace(): void {
+    this.grace?.();
+    this.grace = undefined;
+  }
   private releaseLifecycle(): void {
+    this.cancelGrace();
     this.lifecycle.splice(0).forEach((unsubscribe) => unsubscribe());
     this.listeners.forEach((subscription) => {
       subscription.cancel?.();

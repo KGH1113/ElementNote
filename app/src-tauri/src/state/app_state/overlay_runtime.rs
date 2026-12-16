@@ -264,6 +264,9 @@ impl AppState {
         let window = app
             .get_webview_window(OVERLAY_LABEL)
             .ok_or_else(|| anyhow!("Overlay window is not open"))?;
+        let surfaces_before = self
+            .store
+            .with_state(crate::services::native_viewers::surface_signature);
         let anchor = anchor
             .and_then(|value| overlay_resize_anchor_from_str(&value))
             .unwrap_or_else(|| self.store.snapshot().overlay_resize_anchor.clone());
@@ -338,6 +341,8 @@ impl AppState {
             next_content_top_offset,
             OverlayPersistenceAuthority::General,
         )?;
+        // The size is what the game's page is fitted to.
+        crate::services::native_viewers::notify_if_changed(app, &surfaces_before);
         let bounds = applied.public_bounds;
 
         log::debug!(
