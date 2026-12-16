@@ -2,6 +2,7 @@
 set -euo pipefail
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
 element="${ELEMENT_REPO:-$repo/../impl-resourcepack}"
+# shellcheck source=/dev/null # Element's checkout, not part of this repository
 source "$element/scripts/lib/context.sh"
 output="$repo/build/ui-preview"
 project="$output/project"

@@ -3,7 +3,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
 const appRoot = path.resolve(__dirname, '..');
-const repoRoot = path.resolve(appRoot, '..', '..');
+const repoRoot = path.resolve(appRoot, '..');
 const outputPath = path.join(appRoot, 'THIRD_PARTY_LICENSES.txt');
 
 function runCargoAbout() {
