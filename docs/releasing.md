@@ -76,7 +76,7 @@ Element는 ElementNoteMod가 없는 플레이어에게 설치를 권할 때
 읽고, `v<version>/ElementNoteMod-<os>.zip`을 받아 크기와 SHA-256을 확인합니다.
 프리릴리스(`1.7.0-beta.1`)는 `--prerelease`로 게시되어 Element가 받지 않습니다.
 
-ElementNoteMod는 빌드할 때 쓴 ElementKit(`Kit.ApiLevel`)보다 오래된 Element 옆에서는
+ElementNoteMod는 빌드할 때 쓴 ElementKit(`Kit.ApiVersion`)보다 오래된 Element 옆에서는
 켜지지 않고, 모드 설정에 "Element를 업데이트하면 켜져요."를 보입니다. 그래서
 ElementNote를 먼저 게시하고, 그 ElementKit을 담은 Element를 이어서 게시합니다.
 
