@@ -76,15 +76,9 @@ export function createKeyLimiterCoordinator(
 ): KeyLimiterIpcCoordinator {
   return new KeyLimiterIpcCoordinator({
     ...options,
-    messages: applicationMessages(ELEMENT),
+    messages: applicationMessages(ELEMENT_NOTE),
     scheduler: wallClockScheduler,
   });
-}
-/** The game link itself: ElementNoteMod's channel, not Element's old key limiter. */
-export function watchGameConnection(
-  listener: (state: MessageState) => void,
-): () => void {
-  return applicationMessages(ELEMENT_NOTE).onState((state) => listener(state));
 }
 export function startRenderMessages(): () => Promise<void> {
   // One native render service; it refuses a second session while one runs.

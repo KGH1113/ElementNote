@@ -188,6 +188,15 @@ const bootstrap = async (): Promise<void> => {
     import('@stores/grid/useGridSelectionStore'),
   ]);
 
+  // The app's preference stays on while the game reserves its limiter.
+  if (params.get('elementLimiter') === 'on') {
+    const { useKeyLimiterStatusStore } =
+      await import('@stores/useKeyLimiterStatusStore');
+    useSettingsStore.setState({ keyLimiterEnabled: true });
+    useKeyLimiterStatusStore.getState().setConnectionState('ready');
+    useKeyLimiterStatusStore.getState().setElementEnabled(true);
+  }
+
   useSettingsStore.setState({
     // `css=on` shows the rows that only exist while custom CSS is in use.
     useCustomCSS: !isEditorState || params.get('css') === 'on',

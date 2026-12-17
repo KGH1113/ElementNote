@@ -5,10 +5,7 @@ import {
   buildKeyLimiterSyncRequest,
   getKeyLimiterSnapshotFingerprint,
 } from '@src/renderer/ipc/keyLimiterSnapshot';
-import {
-  createKeyLimiterCoordinator,
-  watchGameConnection,
-} from '../../bootstrap/ipcRuntime';
+import { createKeyLimiterCoordinator } from '../../bootstrap/ipcRuntime';
 import { useKeyLimiterStatusStore } from '@stores/useKeyLimiterStatusStore';
 import { useSettingsStore } from '@stores/useSettingsStore';
 
@@ -78,10 +75,12 @@ export function startKeyLimiterSync(
 export function useKeyLimiterSync(): void {
   useEffect(() => {
     if (window.__dmn_window_type !== 'main') return;
-    const status = useKeyLimiterStatusStore.getState();
+    useKeyLimiterStatusStore.getState().reset();
     const coordinator = createKeyLimiterCoordinator({
       onStateChange: (state, error) =>
         useKeyLimiterStatusStore.getState().setConnectionState(state, error),
+      onElementChange: (enabled) =>
+        useKeyLimiterStatusStore.getState().setElementEnabled(enabled),
       onSyncStart: (request) =>
         useKeyLimiterStatusStore.getState().markSyncStarted(request),
       onSyncResult: (request, response) =>
@@ -90,13 +89,8 @@ export function useKeyLimiterSync(): void {
         useKeyLimiterStatusStore.getState().markSyncError(request, error),
     });
 
-    status.reset();
-    const stopWatching = watchGameConnection((state) =>
-      useKeyLimiterStatusStore.getState().setGameState(state),
-    );
     const stop = startKeyLimiterSync(coordinator);
     return () => {
-      stopWatching();
       stop();
       useKeyLimiterStatusStore.getState().reset();
     };

@@ -22,7 +22,7 @@ ElementNoteMod 패키지는 OS별로 나뉘고, 각 패키지에 그 OS용 Eleme
 
 ElementNoteMod는 ADOFAI-IPC 이름공간 `element-note`를 엽니다(`mod/Ipc/ElementNoteIpcChannel.cs`, 앱은 `app/src/renderer/ipc/namespaces.ts`). `--launched-by-game`으로 실행된 앱은 이 이름공간에 한 번 연결된 뒤 5초 넘게 끊기면 스스로 종료합니다. 모드를 끄면 이름공간이 닫히므로 게임이 연 앱도 닫힙니다.
 
-Element가 제공하는 것(키 리미터, TUFReplay 키 횟수, 프로필 키뷰어, OrbitRender 렌더)은 Element가 그 일을 하는 동안 `element` 이름공간에 그대로 남아 있습니다.
+키 리미터도 `element-note`를 씁니다. ElementNoteMod가 `key-limiter.profile.set`을 받아 게임의 키 제한을 적용하고 연결이 끊기면 원래 설정으로 돌립니다. Element가 없어도 작동합니다. ElementKit의 `Kit.Current.Settings.KeyViewerOnlyInput`이 켜져 있으면 적용을 중지하고 `key-limiter.state.changed`와 명령 응답으로 앱에 알립니다. 스위치를 다시 쓸 수 있게 되면 앱이 마지막으로 선택한 탭의 키를 보냅니다.
 
 ## 패키징
 
@@ -36,5 +36,5 @@ ELEMENTNOTE_WINDOWS_ZIP=/path/ElementNote-v1.6.0-windows-x64-portable.zip \
 - macOS 앱은 앱 소스(커밋하지 않은 변경 포함)가 바뀐 뒤 처음 패키징할 때만 `npm run app:build:mac`으로 다시 빌드합니다.
 - Windows 앱은 Windows PC에서 `scripts/windows/app.ps1`(또는 `npm run app:build:windows`)로 만든 포터블 zip을 `ELEMENTNOTE_WINDOWS_ZIP`으로 넘깁니다.
 - `ELEMENTNOTE_SKIP_APP=1`이면 앱 없이 모드만 담습니다.
-- 모드는 Element 소스의 ElementKit에 맞춰 빌드합니다(`ELEMENT_REPO`, 기본 `../impl-resourcepack`).
+- 모드는 Element 소스의 ElementKit과 키 리미터 공용 코드를 사용합니다(`ELEMENT_REPO`, 기본 `../impl-resourcepack`). `./scripts/run.sh mod-test`로 실제 게임을 켜지 않고 키 매핑, 우선순위, 재연결을 검사할 수 있습니다.
 - GitHub 릴리스는 CD가 빌드한 두 앱으로 `./scripts/run.sh release`가 만듭니다: [릴리스](releasing.md).

@@ -5,12 +5,12 @@
  */
 export const IPC_NAMESPACES = {
   /**
-   * ElementNoteMod (`mod/`): opens ElementNote with the game, and places the
-   * in-game viewers. An app the game opened closes once this is gone.
+   * ElementNoteMod (`mod/`): the game link for the launcher, viewers and
+   * key limiter. An app the game opened closes once this is gone.
    */
   elementNote: { name: 'element-note', protocolMajor: 1 },
   /**
-   * Element: its key limiter, key counts for TUFReplay, profile key viewers
+   * Element: key counts for TUFReplay, profile key viewers
    * and OrbitRender replay renders, for as long as Element still offers them.
    */
   element: { name: 'element', protocolMajor: 1 },

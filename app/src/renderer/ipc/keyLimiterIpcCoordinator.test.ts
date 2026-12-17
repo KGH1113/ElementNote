@@ -26,6 +26,97 @@ const response = (revision: number) => ({
 describe('profile event publisher', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
+  it('cancels in-flight work, ignores late replies and resumes with only the latest tab', async () => {
+    const messages = new FakeMessagePort();
+    const changed = vi.fn();
+    const results = vi.fn();
+    const error = vi.fn();
+    const coordinator = new KeyLimiterIpcCoordinator({
+      messages,
+      scheduler: testScheduler,
+      onElementChange: changed,
+      onSyncResult: results,
+      onSyncError: error,
+    });
+    coordinator.enqueue(request(1));
+    await coordinator.flushNow();
+    messages.receive('key-limiter.state.changed', { elementEnabled: true });
+    messages.receive('key-limiter.state.changed', { elementEnabled: true });
+    messages.receive(
+      'key-limiter.profile.applied',
+      response(1),
+      messages.sent[0].id,
+    );
+    coordinator.enqueue(request(2));
+    coordinator.enqueue(request(3));
+    await coordinator.flushNow();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(messages.sent).toHaveLength(1);
+    expect(results).not.toHaveBeenCalled();
+    expect(error).not.toHaveBeenCalled();
+    messages.receive('key-limiter.state.changed', { elementEnabled: false });
+    expect(changed.mock.calls).toEqual([[true], [false]]);
+    expect(messages.sent[1].payload).toEqual(request(3));
+    messages.receive(
+      'key-limiter.profile.applied',
+      response(3),
+      messages.sent[1].id,
+    );
+    expect(results).toHaveBeenCalledOnce();
+    coordinator.dispose();
+  });
+
+  it('a blocked reply covers late subscriptions and reconnect rechecks the new game', async () => {
+    const messages = new FakeMessagePort();
+    const changed = vi.fn();
+    const results = vi.fn();
+    const coordinator = new KeyLimiterIpcCoordinator({
+      messages,
+      scheduler: testScheduler,
+      onElementChange: changed,
+      onSyncResult: results,
+    });
+    coordinator.enqueue(request(1));
+    await coordinator.flushNow();
+    messages.receive(
+      'key-limiter.profile.applied',
+      {
+        ...response(1),
+        elementEnabled: true,
+        applied: false,
+        enabled: false,
+        reason: 'element_enabled',
+      },
+      messages.sent[0].id,
+    );
+    expect(changed).toHaveBeenCalledWith(true);
+    expect(results).not.toHaveBeenCalled();
+    messages.changeState('retrying');
+    messages.receive('key-limiter.state.changed', { elementEnabled: true });
+    messages.changeState('ready');
+    expect(changed.mock.calls).toEqual([[true], [false]]);
+    expect(messages.sent[1].payload).toEqual(request(1));
+    coordinator.dispose();
+  });
+
+  it('preserves an off preference across priority changes and stops listening on dispose', async () => {
+    const messages = new FakeMessagePort();
+    const coordinator = new KeyLimiterIpcCoordinator({
+      messages,
+      scheduler: testScheduler,
+    });
+    messages.receive('key-limiter.state.changed', { elementEnabled: true });
+    const off = { ...request(7), enabled: false };
+    coordinator.enqueue(off);
+    await coordinator.flushNow();
+    expect(messages.sent).toHaveLength(0);
+    messages.receive('key-limiter.state.changed', { elementEnabled: false });
+    expect(messages.sent[0].payload).toEqual(off);
+    coordinator.dispose();
+    messages.receive('key-limiter.state.changed', { elementEnabled: true });
+    messages.receive('key-limiter.state.changed', { elementEnabled: false });
+    expect(messages.sent).toHaveLength(1);
+  });
   it('coalesces edits, permits one unacknowledged profile, then sends the latest edit', async () => {
     const messages = new FakeMessagePort();
     const results = vi.fn();

@@ -1,5 +1,4 @@
 import { create } from 'zustand';
-import type { MessageState } from '@src/renderer/application/ports/messagePort';
 import type { KeyLimiterSyncRequest } from '@src/renderer/ipc/keyLimiterSnapshot';
 import type {
   KeyLimiterConnectionState,
@@ -20,15 +19,14 @@ export interface KeyLimiterAcknowledgement {
 }
 
 interface KeyLimiterStatusState {
-  /** The game link itself: ElementNoteMod's `element-note` channel. */
-  gameState: MessageState;
-  /** Element's old key limiter channel; only a game that still offers it answers. */
+  /** Set by the game. Never overwrites the player's saved preference. */
+  elementEnabled: boolean;
   connectionState: KeyLimiterConnectionState;
   deliveryState: KeyLimiterDeliveryState;
   latestRevision: number;
   lastAcknowledgement: KeyLimiterAcknowledgement | null;
   error: string | null;
-  setGameState: (gameState: MessageState) => void;
+  setElementEnabled: (enabled: boolean) => void;
   setConnectionState: (
     connectionState: KeyLimiterConnectionState,
     error?: unknown,
@@ -60,8 +58,8 @@ function clearCompletionTimer(): void {
 }
 
 const initialState = {
-  gameState: 'connecting' as MessageState,
-  connectionState: 'disconnected' as KeyLimiterConnectionState,
+  elementEnabled: false,
+  connectionState: 'connecting' as KeyLimiterConnectionState,
   deliveryState: 'idle' as KeyLimiterDeliveryState,
   latestRevision: 0,
   lastAcknowledgement: null as KeyLimiterAcknowledgement | null,
@@ -71,8 +69,24 @@ const initialState = {
 export const useKeyLimiterStatusStore = create<KeyLimiterStatusState>(
   (set, get) => ({
     ...initialState,
-    setGameState: (gameState) => set({ gameState }),
+    setElementEnabled: (elementEnabled) => {
+      clearCompletionTimer();
+      set({
+        elementEnabled,
+        deliveryState: 'idle',
+        lastAcknowledgement: null,
+        error: null,
+      });
+    },
     setConnectionState: (connectionState, error) => {
+      if (connectionState !== 'ready') {
+        clearCompletionTimer();
+        set({
+          elementEnabled: false,
+          lastAcknowledgement: null,
+          deliveryState: 'idle',
+        });
+      }
       set({
         connectionState,
         error:

@@ -20,6 +20,7 @@ ElementNote (app/)
 
 ElementNoteMod (mod/)
   mod-build           Build ElementNoteMod against Element's ElementKit (ELEMENT_REPO)
+  mod-test            Check key limiter commands, ownership and handoff without starting ADOFAI
   game-webview        Build the macOS in-game web layer (native/game-webview)
   native-webview-check  Run the standalone macOS web layer checks
   ui-check            Preview the viewer in Element's layout editor
@@ -47,6 +48,11 @@ case "$command_name" in
     # shellcheck source=lib/common.sh
     source "$SCRIPTS/lib/common.sh"
     exec dotnet build "$MOD/ElementNoteMod.csproj" --configuration Release --nologo "-p:ElementRepo=$(element_repo)" "$@"
+    ;;
+  mod-test)
+    # shellcheck source=lib/common.sh
+    source "$SCRIPTS/lib/common.sh"
+    exec dotnet run --project "$REPOSITORY/tools/mod-tests/ElementNoteMod.Tests.csproj" --configuration Release "-p:ElementRepo=$(element_repo)" "$@"
     ;;
   game-webview) exec "$SCRIPTS/game-webview.sh" "$@" ;;
   native-webview-check) exec "$SCRIPTS/game-webview.sh" --check ;;

@@ -78,12 +78,19 @@ preflight() {
   # Both packages always carry ElementNote; this shortcut would ship less.
   [ "${ELEMENTNOTE_SKIP_APP:-0}" != 1 ] || fail "Unset ELEMENTNOTE_SKIP_APP for a release."
 
-  # The mod is built against Element's ElementKit and ElementUI, which players
-  # get from Element, so they must be code Element has committed.
+  # Check the same shared files the mod compiles, without blocking a release
+  # because of an unrelated local edit elsewhere in the game's adapters.
   element="$(element_repo)"
   require_dir "$element/ElementKit"
-  [ -z "$(git -C "$element" status --porcelain -- ElementKit Element/Directory.Build.props vendor/elementui)" ] ||
-    fail "Element's ElementKit or ElementUI has uncommitted changes ($element). Commit or stash them there, then release again."
+  local game=Element/Infrastructure/Game source
+  local inputs=(ElementKit Element/Directory.Build.props vendor/elementui scripts/SettingsGenerator
+    Element/Configuration "$game/KeyLimiter.projitems")
+  require_file "$element/$game/KeyLimiter.projitems"
+  while IFS= read -r source; do
+    inputs+=("$game/$source")
+  done < <(sed -n 's/.*MSBuildThisFileDirectory)\([^"]*\)".*/\1/p' "$element/$game/KeyLimiter.projitems")
+  [ -z "$(git -C "$element" status --porcelain -- "${inputs[@]}")" ] ||
+    fail "ElementKit, ElementUI or the shared key limiter has uncommitted changes ($element). Commit or stash them there, then release again."
   printf 'Releasing %s from %s, built against Element %s at %s\n' "$tag" "$(git rev-parse --short HEAD)" \
     "$(git -C "$element" rev-parse --abbrev-ref HEAD)" "$(git -C "$element" rev-parse --short HEAD)"
 }

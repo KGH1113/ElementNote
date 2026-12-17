@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="$(ElementRepo)/Element/Directory.Build.props" />
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <MSBuildWarningsAsMessages>$(MSBuildWarningsAsMessages);MSB3277</MSBuildWarningsAsMessages>
+  </PropertyGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="GameManaged" Value="$(AdofaiManaged)" />
+    <ProjectReference Include="../../mod/ElementNoteMod.csproj" />
+    <Reference Include="AdofaiIpc.Contracts" HintPath="../../vendor/adofai-ipc-runtime/AdofaiIpc.Contracts.dll" />
+    <Reference Include="AdofaiIpc.Runtime" HintPath="../../vendor/adofai-ipc-runtime/ipc/AdofaiIpc.Runtime.dll" />
+    <Reference Include="Assembly-CSharp" HintPath="$(AdofaiManaged)/Assembly-CSharp.dll" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(AdofaiManaged)/UnityEngine.CoreModule.dll" />
+    <Reference Include="SkyHook.Unity" HintPath="$(AdofaiManaged)/SkyHook.Unity.dll" />
+    <Reference Include="Newtonsoft.Json" HintPath="$(AdofaiManaged)/Newtonsoft.Json.dll" />
+  </ItemGroup>
+</Project>

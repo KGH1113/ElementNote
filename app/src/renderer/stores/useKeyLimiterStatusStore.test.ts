@@ -128,19 +128,24 @@ describe('useKeyLimiterStatusStore', () => {
     });
   });
 
-  it('keeps the game link apart from the limiter channel and resets both', () => {
+  it('clears the last applied keys when Element takes over and forgets priority on disconnect', () => {
     const store = useKeyLimiterStatusStore.getState();
-    expect(store.gameState).toBe('connecting');
-    store.setGameState('ready');
-    store.setConnectionState('unavailable');
+    expect(store.connectionState).toBe('connecting');
+    store.setConnectionState('ready');
+    store.markSyncResult(request(2), response(2));
+    store.setElementEnabled(true);
     expect(useKeyLimiterStatusStore.getState()).toMatchObject({
-      gameState: 'ready',
-      connectionState: 'unavailable',
+      elementEnabled: true,
+      connectionState: 'ready',
+      deliveryState: 'idle',
+      lastAcknowledgement: null,
     });
+    store.setConnectionState('disconnected');
+    expect(useKeyLimiterStatusStore.getState().elementEnabled).toBe(false);
     store.reset();
     expect(useKeyLimiterStatusStore.getState()).toMatchObject({
-      gameState: 'connecting',
-      connectionState: 'disconnected',
+      elementEnabled: false,
+      connectionState: 'connecting',
     });
   });
 });

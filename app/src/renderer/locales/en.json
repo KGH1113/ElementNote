@@ -190,6 +190,7 @@
     "addKnob": "Knob"
   },
   "keyLimiter": {
+    "elementEnabled": "Element limiter on",
     "connecting": "Connecting to ADOFAI",
     "connected": "ADOFAI connected",
     "unavailable": "ElementNoteMod not connected",
@@ -676,6 +677,7 @@
     "frameLimitHelp": "How many times a second Raining is drawn at most. 0 means no limit."
   },
   "outputs": {
+    "elementLimiterWarning": "Element’s limiter is on. To use ElementNote’s, turn off “Allow only keys from Element viewers” in Element → General.",
     "game": "Inside ADOFAI",
     "gameHelp": "The Element mod draws it inside the game.",
     "connected": "Connected",

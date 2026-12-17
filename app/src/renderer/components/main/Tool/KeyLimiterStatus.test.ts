@@ -7,25 +7,33 @@ import {
 const status = (change: Partial<GameLinkStatus>) =>
   getKeyLimiterStatusPresentation({
     game: 'ready',
-    limiter: 'unavailable',
+    elementEnabled: false,
     delivery: 'idle',
     hasUnsupportedKeys: false,
     ...change,
   });
 
 describe('getKeyLimiterStatusPresentation', () => {
-  it('reads the game link from ElementNoteMod, not from the old key limiter', () => {
-    // Today's Element has no key limiter channel: the link alone is connected.
+  it('shows the game link and warns when Element owns the limiter', () => {
     expect(status({})).toEqual({
       labelKey: 'keyLimiter.connected',
       tone: 'success',
       icon: 'none',
     });
-    // Nothing of the limiter is claimed without its channel, even for leftovers.
     expect(
-      status({ delivery: 'applied', hasUnsupportedKeys: true }).labelKey,
-    ).toBe('keyLimiter.connected');
-    expect(status({ delivery: 'error' }).labelKey).toBe('keyLimiter.connected');
+      status({
+        elementEnabled: true,
+        delivery: 'applied',
+        hasUnsupportedKeys: true,
+      }),
+    ).toEqual({
+      labelKey: 'keyLimiter.elementEnabled',
+      tone: 'warning',
+      icon: 'warning',
+    });
+    expect(status({ elementEnabled: true, delivery: 'error' }).labelKey).toBe(
+      'keyLimiter.elementEnabled',
+    );
   });
 
   it('says what is wrong before the game link is up', () => {
@@ -50,38 +58,38 @@ describe('getKeyLimiterStatusPresentation', () => {
   });
 
   it('keeps the limiter feedback while its channel is ready', () => {
-    expect(status({ limiter: 'ready', delivery: 'sending' })).toMatchObject({
+    expect(status({ delivery: 'sending' })).toMatchObject({
       labelKey: 'keyLimiter.sending',
       tone: 'progress',
     });
-    expect(status({ limiter: 'ready', delivery: 'applied' })).toMatchObject({
+    expect(status({ delivery: 'applied' })).toMatchObject({
       labelKey: 'keyLimiter.applied',
       tone: 'success',
     });
-    expect(status({ limiter: 'ready', delivery: 'released' }).labelKey).toBe(
+    expect(status({ delivery: 'released' }).labelKey).toBe(
       'keyLimiter.released',
     );
-    expect(
-      status({ limiter: 'ready', hasUnsupportedKeys: true }),
-    ).toMatchObject({ labelKey: 'keyLimiter.partial', tone: 'warning' });
-    expect(status({ limiter: 'ready', delivery: 'error' }).labelKey).toBe(
+    expect(status({ hasUnsupportedKeys: true })).toMatchObject({
+      labelKey: 'keyLimiter.partial',
+      tone: 'warning',
+    });
+    expect(status({ delivery: 'error' }).labelKey).toBe(
       'keyLimiter.deliveryFailed',
     );
   });
 
-  it('counts a ready limiter as a live game link on its own', () => {
-    // An Element that still has the limiter but no ElementNoteMod beside it.
+  it('ignores stale key feedback after the channel goes away', () => {
     expect(
-      status({ game: 'unavailable', limiter: 'ready', delivery: 'applied' })
+      status({ game: 'unavailable', elementEnabled: true, delivery: 'applied' })
         .labelKey,
-    ).toBe('keyLimiter.applied');
+    ).toBe('keyLimiter.unavailable');
   });
 
   it('gives a version mismatch precedence over everything', () => {
     expect(
       status({
-        game: 'ready',
-        limiter: 'version-mismatch',
+        game: 'version-mismatch',
+        elementEnabled: true,
         delivery: 'sending',
       }).labelKey,
     ).toBe('keyLimiter.versionMismatch');
