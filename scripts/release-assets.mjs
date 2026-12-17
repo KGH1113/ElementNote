@@ -2,9 +2,14 @@
 // Writes build/ElementNoteMod.update.json, the manifest Element reads from
 // https://github.com/KGH1113/ElementNote/releases/latest/download/ before it
 // downloads v<version>/<asset> (GitHubElementNoteModSource.cs in Element):
-//   { "schemaVersion": 1, "version": "1.6.0",
-//     "packages": { "macos":   { "asset": "ElementNoteMod-macos.zip", "bytes": 1, "sha256": "…" },
+//   { "schemaVersion": 1, "version": "1.7.0", "elementKit": 1,
+//     "packages": { "macos":   { "asset": "ElementNoteMod-macos.zip", "bytes": 1, "sha256": "…", "unpackedBytes": 1 },
 //                   "windows": { "asset": "ElementNoteMod-windows.zip", … } } }
+// elementKit is the ElementKit version ElementNoteMod was built with, read
+// from the Element checkout the package was built against (ELEMENT_REPO,
+// default ../impl-resourcepack): an Element with an older ElementKit doesn't
+// install it, and a release without it is never installed. unpackedBytes lets
+// Element check the room it needs before it downloads.
 // Each package is first checked the way Element checks it before installing:
 // one ElementNoteMod/ folder UMM can load, at the shared version, within
 // Element's size limits.
@@ -60,6 +65,21 @@ function sharedVersion() {
   } catch {
     process.exit(1);
   }
+}
+
+// The ElementKit version the mod was built with: Kit.ApiVersion in the Element checkout scripts/package.sh builds against.
+function elementKitVersion() {
+  const element = process.env.ELEMENT_REPO || path.join(root, '..', 'impl-resourcepack');
+  const kit = path.join(element, 'ElementKit', 'Kit.cs');
+  let source;
+  try {
+    source = fs.readFileSync(kit, 'utf8');
+  } catch {
+    fail(`Could not read ${relative(kit)}; set ELEMENT_REPO to the Element checkout ElementNoteMod was built against.`);
+  }
+  const match = /\bApiVersion\s*=\s*(\d+)\s*;/.exec(source);
+  if (!match) fail(`${relative(kit)} has no ApiVersion; Element needs it to know which ElementNoteMod fits.`);
+  return Number(match[1]);
 }
 
 function sha256(file) {
@@ -125,7 +145,7 @@ function packageEntry(platform, zip, version) {
 
   const digest = sha256(zip);
   if (!SHA256.test(digest)) fail(`Could not hash ${asset}.`);
-  return { asset, bytes, sha256: digest };
+  return { asset, bytes, sha256: digest, unpackedBytes: unpacked };
 }
 
 const zips = {
@@ -146,12 +166,13 @@ for (const argument of process.argv.slice(2)) {
 }
 
 const version = sharedVersion();
+const elementKit = elementKitVersion();
 // Element offers ElementNoteMod to players of both OSes, so a release carries both.
 const packages = {};
 for (const platform of Object.keys(zips)) {
   packages[platform] = packageEntry(platform, zips[platform], version);
 }
-const manifest = `${JSON.stringify({ schemaVersion: 1, version, packages }, null, 2)}\n`;
+const manifest = `${JSON.stringify({ schemaVersion: 1, version, elementKit, packages }, null, 2)}\n`;
 fs.mkdirSync(path.dirname(MANIFEST), { recursive: true });
 const temporary = `${MANIFEST}.${process.pid}.tmp`;
 fs.writeFileSync(temporary, manifest);
