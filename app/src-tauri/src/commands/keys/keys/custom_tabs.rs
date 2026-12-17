@@ -410,6 +410,9 @@ fn custom_tabs_select_inner(
     admission: HistoryAdmissionLease,
 ) -> CmdResult<CustomTabSelectResult> {
     let requested = id;
+    let surfaces_before = state
+        .store
+        .with_state(crate::services::native_viewers::surface_signature);
     let transaction = state.store.commit_aux_editor_transaction_with_admission(
         AuxEditorTransactionOptions {
             scope: HistoryScope::Mode,
@@ -434,6 +437,7 @@ fn custom_tabs_select_inner(
             &serde_json::json!({ "mode": &selected }),
         );
         state.refresh_obs_snapshot();
+        crate::services::native_viewers::notify_if_changed(app, &surfaces_before);
     }
     emit_aux_history_status(app, &transaction.change);
 

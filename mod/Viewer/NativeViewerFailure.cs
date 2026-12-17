@@ -13,8 +13,15 @@ internal readonly struct NativeViewerFailure
   /// <summary>Keep the host but hide it until the app reports surfaces again.</summary>
   public readonly bool HideHost;
 
-  /// <summary>Stop describing until the session restarts.</summary>
-  public readonly bool StopRequests;
+  /// <summary>
+  /// Describe again after a growing pause (<see cref="NativeViewerSession"/> owns the
+  /// schedule) instead of <see cref="RetryAfter"/>: the app cannot read what the game
+  /// sends, or the game cannot read what the app sent, and repeating at once cannot help.
+  /// </summary>
+  public readonly bool BackOff;
+
+  /// <summary>Ask again with a fresh session id: the app refused the one in use.</summary>
+  public readonly bool NewSession;
 
   public readonly TimeSpan RetryAfter;
 
@@ -22,14 +29,16 @@ internal readonly struct NativeViewerFailure
     NativeViewerStatus status,
     bool resetHost,
     bool hideHost,
-    bool stopRequests,
-    TimeSpan retryAfter
+    bool backOff,
+    TimeSpan retryAfter,
+    bool newSession = false
   )
   {
     Status = status;
     ResetHost = resetHost;
     HideHost = hideHost;
-    StopRequests = stopRequests;
+    BackOff = backOff;
+    NewSession = newSession;
     RetryAfter = retryAfter;
   }
 
@@ -46,7 +55,7 @@ internal readonly struct NativeViewerFailure
       "replay-render-active" => new(NativeViewerStatus.ReplayRendering, false, true, false, idle),
       "obs-required" => new(NativeViewerStatus.ObsModeOff, true, false, false, idle),
       "in-game-disabled" => new(NativeViewerStatus.HiddenInApp, true, false, false, idle),
-      "invalid-session" => new(NativeViewerStatus.Incompatible, true, false, true, TimeSpan.Zero),
+      "invalid-session" => new(NativeViewerStatus.Incompatible, true, false, true, TimeSpan.Zero, newSession: true),
       _ => new(NativeViewerStatus.Preparing, false, false, false, idle),
     };
   }

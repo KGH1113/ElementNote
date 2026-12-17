@@ -191,7 +191,9 @@
   },
   "keyLimiter": {
     "connecting": "Connecting to ADOFAI",
-    "connected": "Element Connected",
+    "connected": "ADOFAI connected",
+    "unavailable": "ElementNoteMod not connected",
+    "disconnected": "Couldn't connect to ADOFAI",
     "sending": "Sending changes",
     "applied": "Applied to ADOFAI",
     "released": "Key limit cleared",

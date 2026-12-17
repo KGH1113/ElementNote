@@ -191,7 +191,9 @@
   },
   "keyLimiter": {
     "connecting": "Подключение к ADOFAI",
-    "connected": "Element подключён",
+    "connected": "ADOFAI подключена",
+    "unavailable": "Нет связи с ElementNoteMod",
+    "disconnected": "Не удалось подключиться к ADOFAI",
     "sending": "Отправка изменений",
     "applied": "Применено в ADOFAI",
     "released": "Ограничение клавиш снято",

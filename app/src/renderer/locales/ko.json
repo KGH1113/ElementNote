@@ -191,7 +191,9 @@
   },
   "keyLimiter": {
     "connecting": "얼불춤 연결 중",
-    "connected": "Element 연결됨",
+    "connected": "얼불춤 연결됨",
+    "unavailable": "ElementNoteMod 연결 안 됨",
+    "disconnected": "얼불춤에 연결하지 못함",
     "sending": "변경사항 전송 중",
     "applied": "얼불춤에 적용됨",
     "released": "키 제한 해제됨",

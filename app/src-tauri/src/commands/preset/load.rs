@@ -184,6 +184,10 @@ pub(crate) fn load_full_preset(
     purpose: FullPresetLoad,
 ) -> CmdResult<PresetOperationResult> {
     state.ensure_mutation_allowed().map_err(CommandError::msg)?;
+    // The game's pages follow the selected viewers: tell it if this load moves them.
+    let surfaces_before = state
+        .store
+        .with_state(crate::services::native_viewers::surface_signature);
     migrate_legacy_preset_tabs(&mut preset);
     // Only a profile's own file brings press counts back.
     let returning_counts = match purpose {
@@ -498,6 +502,7 @@ pub(crate) fn load_full_preset(
 
         // OBS 브릿지: 프리셋 로드 시 전체 스냅샷 재전송
         state.refresh_obs_snapshot();
+        crate::services::native_viewers::notify_if_changed(app, &surfaces_before);
         if let Some(status) = history_status.as_ref() {
             emit_best_effort(app, "history:status", status);
         }
@@ -542,6 +547,9 @@ fn preset_load_tab_from_path(
     tab_id: Option<String>,
 ) -> CmdResult<PresetOperationResult> {
     state.ensure_mutation_allowed().map_err(CommandError::msg)?;
+    let surfaces_before = state
+        .store
+        .with_state(crate::services::native_viewers::surface_signature);
     let preset = read_preset_file(&path)?;
 
     let PresetFile {
@@ -802,6 +810,7 @@ fn preset_load_tab_from_path(
 
         // OBS 브릿지: 탭 프리셋 로드 시 전체 스냅샷 재전송
         state.refresh_obs_snapshot();
+        crate::services::native_viewers::notify_if_changed(app, &surfaces_before);
         if let Some(status) = history_status.as_ref() {
             emit_best_effort(app, "history:status", status);
         }

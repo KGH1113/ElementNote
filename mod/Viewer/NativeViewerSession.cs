@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using AdofaiIpc.Contracts;
 using Newtonsoft.Json;
@@ -15,16 +16,29 @@ internal sealed class NativeViewerSession
 
   /// <summary>Shows the tab a viewer kind displays in ElementNote. The app sends no reply.</summary>
   public const string EditCommand = "mirror.native.edit";
+  // A request nobody answered is asked again after this, whatever the poll interval.
   private static readonly TimeSpan PendingTimeout = TimeSpan.FromSeconds(10);
+
+  // Pauses after replies that cannot be used, growing from 2 s to this, so a bad
+  // answer never blocks the next one for good and never makes a hot loop.
+  private static readonly TimeSpan BackOffStart = TimeSpan.FromSeconds(2);
+  private static readonly TimeSpan BackOffLimit = TimeSpan.FromSeconds(30);
+
   private static readonly TimeSpan PollWithoutPush = TimeSpan.FromSeconds(2);
 
   // Apps that push descriptor changes are still asked occasionally, in case an
   // event was lost while the connection recovered.
   private static readonly TimeSpan PollWithPush = TimeSpan.FromSeconds(30);
 
+  // Replaced sockets still open, remembered so their late announcements cannot take
+  // the session back. A peer leaves the list when it detaches.
+  private const int RetiredLimit = 8;
+
   private readonly object _gate = new();
   private readonly bool _supported;
   private string _peerId;
+  private readonly List<string> _retired = new();
+  private int _failures;
   private bool _pushSupported;
   private string _sessionId;
   private string _pendingId;
@@ -139,11 +153,18 @@ internal sealed class NativeViewerSession
         // Pushed changes are uncorrelated; match them by peer and session.
         case "mirror.native.changed":
           if (IsCurrentPush(message))
+          {
+            // What the app pushed is newer than any answer still on its way.
+            _pendingId = null;
             AcceptSurfaces(message.Json, now);
+          }
           return;
         case "mirror.native.unavailable":
           if (IsCurrentPush(message))
+          {
+            _pendingId = null;
             AcceptFailure(Read<FailurePayload>(message.Json)?.Code, now);
+          }
           return;
       }
       if (!_active || message.PeerId != _peerId || message.CorrelationId == null || message.CorrelationId != _pendingId)
@@ -162,6 +183,7 @@ internal sealed class NativeViewerSession
   {
     lock (_gate)
     {
+      _retired.Remove(peerId);
       if (peerId != _peerId)
         return;
       _peerId = null;
@@ -205,7 +227,9 @@ internal sealed class NativeViewerSession
       {
         _pendingId = send(_peerId, JsonConvert.SerializeObject(new { sessionId = _sessionId }));
         _pendingAt = now;
-        _nextRequestAt = now + Interval;
+        // An answer sets the poll interval; without one the request is asked again
+        // after the timeout, not after a poll interval of 30 s.
+        _nextRequestAt = now + PendingTimeout;
         return null;
       }
       catch (Exception error)
@@ -230,9 +254,19 @@ internal sealed class NativeViewerSession
   private void OnAvailable(PeerEvent message, DateTime now)
   {
     AvailabilityPayload availability = Read<AvailabilityPayload>(message.Json);
-    // A malformed capability advertisement cannot select the native provider.
-    if (availability?.NativeProtocolVersion != 1 || (_peerId != null && _peerId != message.PeerId))
+    // A malformed or foreign capability advertisement never selects the native
+    // provider, and a socket the app already replaced cannot take it back.
+    if (availability?.NativeProtocolVersion != 1 || string.IsNullOrEmpty(message.PeerId) || _retired.Contains(message.PeerId))
       return;
+    bool takeover = _peerId != null && _peerId != message.PeerId;
+    if (takeover)
+    {
+      // A newer announcement means the app reconnected; its old socket may still
+      // be open, so it is retired rather than awaited.
+      Retire(_peerId);
+      _pendingId = null;
+      _failures = 0;
+    }
     _peerId = message.PeerId;
     _connected = true;
     _pushSupported = availability.NativePush;
@@ -241,8 +275,16 @@ internal sealed class NativeViewerSession
     _hiddenInApp = availability.InGame == false;
     _pendingId = null;
     _nextRequestAt = now;
-    if (_active && _status == NativeViewerStatus.WaitingForApp)
+    if (_active && (takeover || _status == NativeViewerStatus.WaitingForApp))
       _status = NativeViewerStatus.Connecting;
+  }
+
+  private void Retire(string peerId)
+  {
+    _retired.Remove(peerId);
+    _retired.Add(peerId);
+    if (_retired.Count > RetiredLimit)
+      _retired.RemoveAt(0);
   }
 
   private bool IsCurrentPush(PeerEvent message) =>
@@ -272,6 +314,7 @@ internal sealed class NativeViewerSession
       return;
     }
     _surfaces = reply.Surfaces;
+    _failures = 0;
     _nextRequestAt = now + Interval;
   }
 
@@ -281,7 +324,15 @@ internal sealed class NativeViewerSession
   private void ApplyFailure(NativeViewerFailure failure, DateTime now)
   {
     _status = failure.Status;
-    _nextRequestAt = failure.StopRequests ? DateTime.MaxValue : now + failure.RetryAfter;
+    if (failure.BackOff)
+    {
+      // Asked again, slowly: the next answer may be fine.
+      _nextRequestAt = now + NextBackOff();
+      if (failure.NewSession && _active)
+        _sessionId = Guid.NewGuid().ToString("N");
+    }
+    else
+      _nextRequestAt = now + failure.RetryAfter;
     if (failure.ResetHost)
     {
       _surfaces = null;
@@ -289,6 +340,12 @@ internal sealed class NativeViewerSession
     }
     else if (failure.HideHost)
       _hide = true;
+  }
+
+  private TimeSpan NextBackOff()
+  {
+    double seconds = BackOffStart.TotalSeconds * Math.Pow(2, Math.Min(_failures++, 8));
+    return TimeSpan.FromSeconds(Math.Min(seconds, BackOffLimit.TotalSeconds));
   }
 
   private static T Read<T>(string json)

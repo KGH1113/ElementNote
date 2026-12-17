@@ -32,6 +32,26 @@ pub fn notify_changed(app: &AppHandle) {
     let _ = app.emit("native-viewers:changed", ());
 }
 
+/// The pages `describe` would hand out, without the server address: it differs
+/// only when the selected viewers or their sizes do.
+pub fn surface_signature(store: &AppStoreData) -> Vec<Value> {
+    let base = tauri::Url::parse("http://127.0.0.1/").expect("a fixed address parses");
+    native_surfaces(store, &base)
+}
+
+/// Tells the game once when the pages are not what they were at `before`.
+/// A change that leaves them as they were (a key edit, a tab preset) sends nothing:
+/// the pages themselves follow the viewer server.
+pub fn notify_if_changed(app: &AppHandle, before: &[Value]) {
+    let now = app
+        .state::<crate::state::AppState>()
+        .store
+        .with_state(surface_signature);
+    if now != before {
+        notify_changed(app);
+    }
+}
+
 /// The game owns rendering; describing pages never starts the server or
 /// touches windows. `AppState::reconcile_viewer_server` keeps the server up
 /// while the in-game display is on, so a missing URL only means "starting".
@@ -183,6 +203,55 @@ mod tests {
         }
         store.custom_tabs.clear();
         assert!(native_surfaces(&store, &base).is_empty());
+    }
+
+    #[test]
+    fn the_signature_follows_only_what_the_game_describes() {
+        use super::surface_signature;
+        let mut store = AppStoreData::default();
+        let before = surface_signature(&store);
+        assert_eq!(before.len(), 2);
+
+        // Key edits, positions and moving a window leave the pages as they are.
+        store.keys.clear();
+        store.selected_key_type = store.selected_viewer_tabs.foot.clone();
+        store.overlay_windows.hand.bounds = Some(OverlayBounds {
+            x: 10.0,
+            y: 20.0,
+            width: 860.0,
+            height: 320.0,
+        });
+        assert_eq!(
+            surface_signature(&store),
+            before,
+            "legacy bounds are not used"
+        );
+        store.overlay_windows.hand.bounds_are_logical = true;
+        let sized = surface_signature(&store);
+        assert_eq!(sized, before, "the default size is the same 860x320");
+        store.overlay_windows.hand.bounds.as_mut().unwrap().x = 500.0;
+        assert_eq!(surface_signature(&store), sized);
+
+        // A different size, a different selected tab or a removed tab changes them.
+        store.overlay_windows.hand.bounds.as_mut().unwrap().width = 900.0;
+        assert_ne!(surface_signature(&store), sized);
+        let mut other = AppStoreData::default();
+        other.selected_viewer_tabs.hand = "missing".into();
+        assert_eq!(surface_signature(&other).len(), 1);
+        other.custom_tabs.clear();
+        assert!(surface_signature(&other).is_empty());
+    }
+
+    #[test]
+    fn the_signature_does_not_depend_on_the_server_token() {
+        use super::surface_signature;
+        let store = AppStoreData::default();
+        let first = surface_signature(&store);
+        let again = surface_signature(&store);
+        assert_eq!(first, again);
+        assert!(first
+            .iter()
+            .all(|surface| !surface["url"].as_str().unwrap().contains("token")));
     }
 
     #[test]

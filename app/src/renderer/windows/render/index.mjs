@@ -172,7 +172,19 @@ async function start() {
   clock.advanceTo(clock.nowMs + 100);
   clock.sampleFrame();
   sampleStyles();
-  if (!(await settles(document.fonts.ready, SETTLE_MS)))
+  // WKWebView can resolve fonts.ready for the previous layout in a hidden window.
+  // Start the frozen local faces explicitly before allowing the first capture.
+  const loadFonts = async () => {
+    const local = useFontStore
+      .getState()
+      .getAllFonts()
+      .filter((font) => font.enabled && font.type === 'local' && font.localPath);
+    await Promise.allSettled(
+      local.map((font) => document.fonts.load(`16px "${CSS.escape(font.name)}"`)),
+    );
+    await document.fonts.ready;
+  };
+  if (!(await settles(loadFonts(), SETTLE_MS)))
     warnings.push(
       `fonts still loading after ${SETTLE_MS} ms: ${[...document.fonts]
         .filter((font) => font.status === 'loading')

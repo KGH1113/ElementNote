@@ -664,6 +664,9 @@ fn keys_set_mode_inner(
     admission: HistoryAdmissionLease,
 ) -> CmdResult<ModeResponse> {
     let requested = mode.clone();
+    let surfaces_before = state
+        .store
+        .with_state(crate::services::native_viewers::surface_signature);
     let transaction = state.store.commit_aux_editor_transaction_with_admission(
         AuxEditorTransactionOptions {
             scope: HistoryScope::Mode,
@@ -688,6 +691,7 @@ fn keys_set_mode_inner(
             &serde_json::json!({ "mode": &effective }),
         );
         state.refresh_obs_snapshot();
+        crate::services::native_viewers::notify_if_changed(app, &surfaces_before);
     }
     emit_aux_history_status(app, &transaction.change);
     Ok(ModeResponse {

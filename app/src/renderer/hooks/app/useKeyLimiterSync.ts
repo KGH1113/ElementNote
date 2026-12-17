@@ -5,7 +5,10 @@ import {
   buildKeyLimiterSyncRequest,
   getKeyLimiterSnapshotFingerprint,
 } from '@src/renderer/ipc/keyLimiterSnapshot';
-import { createKeyLimiterCoordinator } from '../../bootstrap/ipcRuntime';
+import {
+  createKeyLimiterCoordinator,
+  watchGameConnection,
+} from '../../bootstrap/ipcRuntime';
 import { useKeyLimiterStatusStore } from '@stores/useKeyLimiterStatusStore';
 import { useSettingsStore } from '@stores/useSettingsStore';
 
@@ -88,8 +91,12 @@ export function useKeyLimiterSync(): void {
     });
 
     status.reset();
+    const stopWatching = watchGameConnection((state) =>
+      useKeyLimiterStatusStore.getState().setGameState(state),
+    );
     const stop = startKeyLimiterSync(coordinator);
     return () => {
+      stopWatching();
       stop();
       useKeyLimiterStatusStore.getState().reset();
     };

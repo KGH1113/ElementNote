@@ -20,6 +20,19 @@ import { obsWindowLabel, type ViewerPageClient } from './obsViewer';
 let ws: WebSocket | null = null;
 let disposed = false;
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+// 게임 화면 페이지: 소켓마다 첫 snapshot을 기다리는 시계
+let snapshotTimer: ReturnType<typeof setTimeout> | null = null;
+
+/** 첫 snapshot이 이만큼 늦으면 게임 화면 페이지는 그 소켓을 버리고 다시 연결한다. */
+const GAME_SNAPSHOT_TIMEOUT_MS = 15000;
+const RECONNECT_DELAY_MS = 3000;
+
+function clearSnapshotTimer() {
+  if (snapshotTimer) {
+    clearTimeout(snapshotTimer);
+    snapshotTimer = null;
+  }
+}
 
 // 연결 정보 (convertFileSrc에서 사용)
 let connHost = '127.0.0.1';
@@ -284,13 +297,47 @@ export function initIpcShim(
   return new Promise((resolve, reject) => {
     let resolved = false;
 
+    const scheduleReconnect = () => {
+      if (disposed) return;
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      reconnectTimer = setTimeout(connect, RECONNECT_DELAY_MS);
+    };
+
     const connect = () => {
+      reconnectTimer = null;
       if (disposed) return;
 
       allowedCommands.clear();
-      ws = new WebSocket(wsUrl);
+      clearSnapshotTimer();
+      const socket = new WebSocket(wsUrl);
+      ws = socket;
+      // 교체되었거나 버려진 소켓의 늦은 콜백은 무시한다
+      const current = () => ws === socket;
+      let snapshotSeen = false;
 
-      ws.onopen = () => {
+      if (client === 'game') {
+        // 게임 화면 페이지: 이 소켓이 첫 snapshot 없이 15초 지나면 버리고 3초 뒤 다시 연결.
+        // 처음 약속(promise)은 쓸 수 있을 때까지 그대로 기다린다.
+        snapshotTimer = setTimeout(() => {
+          snapshotTimer = null;
+          if (!current() || snapshotSeen) return;
+          ws = null;
+          socket.onopen =
+            socket.onmessage =
+            socket.onclose =
+            socket.onerror =
+              null;
+          try {
+            socket.close();
+          } catch {
+            // 이미 닫힌 소켓
+          }
+          scheduleReconnect();
+        }, GAME_SNAPSHOT_TIMEOUT_MS);
+      }
+
+      socket.onopen = () => {
+        if (!current()) return;
         sendWsMessage('hello', {
           client,
           protocol: OBS_PROTOCOL_VERSION,
@@ -300,7 +347,8 @@ export function initIpcShim(
         });
       };
 
-      ws.onmessage = (event) => {
+      socket.onmessage = (event) => {
+        if (!current()) return;
         let envelope: ObsEnvelope;
         try {
           envelope = JSON.parse(event.data as string) as ObsEnvelope;
@@ -325,7 +373,9 @@ export function initIpcShim(
             payload?.code === 'AUTH_FAILED' ||
             payload?.code === 'PROTOCOL_MISMATCH'
           ) {
+            // 다시 시도해도 같은 답이 오므로 재연결하지 않는다
             disposed = true;
+            clearSnapshotTimer();
             if (!resolved) {
               resolved = true;
               reject(
@@ -338,6 +388,11 @@ export function initIpcShim(
             }
           }
           return;
+        }
+
+        if (envelope.type === 'snapshot') {
+          snapshotSeen = true;
+          clearSnapshotTimer();
         }
 
         // snapshot 수신 시 글로벌 설치 후 resolve
@@ -353,34 +408,38 @@ export function initIpcShim(
         onWsMessage(envelope);
       };
 
-      ws.onclose = () => {
+      socket.onclose = () => {
+        if (!current()) return;
         ws = null;
-        if (!disposed) {
-          reconnectTimer = setTimeout(connect, 3000);
-        }
+        clearSnapshotTimer();
+        scheduleReconnect();
       };
 
-      ws.onerror = () => {
+      socket.onerror = () => {
         // onclose에서 처리
       };
     };
 
     // 초기 연결 타임아웃 15초
-    const initTimeout = setTimeout(() => {
-      if (!resolved) {
-        resolved = true;
-        reject(new Error('[IPC Shim] Connection timeout'));
-      }
-    }, 15000);
+    // 게임 화면 페이지는 늦은 snapshot을 소켓별 시계가 다루므로 전체 제한이 없다
+    const initTimeout =
+      client === 'game'
+        ? null
+        : setTimeout(() => {
+            if (!resolved) {
+              resolved = true;
+              reject(new Error('[IPC Shim] Connection timeout'));
+            }
+          }, 15000);
 
     const originalResolve = resolve;
     resolve = (value) => {
-      clearTimeout(initTimeout);
+      if (initTimeout) clearTimeout(initTimeout);
       originalResolve(value);
     };
     const originalReject = reject;
     reject = (reason) => {
-      clearTimeout(initTimeout);
+      if (initTimeout) clearTimeout(initTimeout);
       originalReject(reason);
     };
 
@@ -425,10 +484,12 @@ export function disposeIpcShim() {
     clearTimeout(reconnectTimer);
     reconnectTimer = null;
   }
+  clearSnapshotTimer();
 
   if (ws) {
-    ws.close();
+    const closing = ws;
     ws = null;
+    closing.close();
   }
 
   // 대기 중인 RPC 전부 reject

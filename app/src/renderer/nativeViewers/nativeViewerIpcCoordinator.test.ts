@@ -268,6 +268,121 @@ describe('native viewer change pushes', () => {
     await coordinator.dispose();
   });
 
+  const surfaceWith = (surfaces: unknown[]) => ({ sessionId, surfaces });
+  const deferred = <T>() => {
+    let resolve!: (value: T) => void;
+    const promise = new Promise<T>((done) => (resolve = done));
+    return { promise, resolve };
+  };
+
+  it('pushes a change that arrives while the first describe is still running', async () => {
+    const { messages, surface, coordinator, pushes, change } = setup();
+    const first = deferred<unknown>();
+    surface.describe.mockReset().mockReturnValueOnce(first.promise);
+    messages.command('mirror.native.describe', { sessionId }, 'native-1');
+    await settle();
+    // The page server changes while the descriptor is still being read.
+    const moved = surfaceWith([1]);
+    surface.describe.mockResolvedValue(moved);
+    change();
+    await flush();
+    // The change must not share the older call, and must wait for it.
+    expect(surface.describe).toHaveBeenCalledTimes(1);
+    first.resolve(surfaceWith([]));
+    await flush(0);
+    expect(surface.describe).toHaveBeenCalledTimes(2);
+    expect(
+      messages.sent.find((message) => message.correlationId === 'native-1'),
+    ).toMatchObject({ name: 'mirror.native.ready', payload: surfaceWith([]) });
+    expect(pushes()).toHaveLength(1);
+    expect(pushes()[0]).toMatchObject({
+      name: 'mirror.native.changed',
+      payload: moved,
+    });
+    await coordinator.dispose();
+  });
+
+  it('answers a burst of changes during one describe with one fresh call', async () => {
+    const { messages, surface, coordinator, pushes, change } = setup();
+    const first = deferred<unknown>();
+    surface.describe.mockReset().mockReturnValueOnce(first.promise);
+    messages.command('mirror.native.describe', { sessionId }, 'native-1');
+    await settle();
+    surface.describe.mockResolvedValue(surfaceWith([1]));
+    for (let i = 0; i < 5; i++) change();
+    await flush();
+    first.resolve(surfaceWith([]));
+    await flush(0);
+    // One stale call, one fresh call: no loop, nothing per change.
+    expect(surface.describe).toHaveBeenCalledTimes(2);
+    expect(pushes()).toHaveLength(1);
+    await flush(1000);
+    expect(surface.describe).toHaveBeenCalledTimes(2);
+    expect(pushes()).toHaveLength(1);
+    await coordinator.dispose();
+  });
+
+  it('keeps sharing a call when nothing changed after it began', async () => {
+    const { messages, surface, coordinator, change } = setup();
+    change();
+    const first = deferred<unknown>();
+    surface.describe.mockReset().mockReturnValueOnce(first.promise);
+    messages.command('mirror.native.describe', { sessionId }, 'native-1');
+    messages.command('mirror.native.describe', { sessionId }, 'native-2');
+    await settle();
+    first.resolve(surfaceWith([]));
+    await flush(0);
+    expect(surface.describe).toHaveBeenCalledTimes(1);
+    await coordinator.dispose();
+  });
+
+  it('pushes to the newest session when a new one starts mid-describe', async () => {
+    const { messages, surface, coordinator, pushes, change } = setup();
+    const other = 'abcdefabcdefabcdefabcdefabcdef12';
+    const first = deferred<unknown>();
+    surface.describe.mockReset().mockReturnValueOnce(first.promise);
+    messages.command('mirror.native.describe', { sessionId }, 'native-1');
+    await settle();
+    surface.describe.mockImplementation((id: string) =>
+      Promise.resolve({ sessionId: id, surfaces: [] }),
+    );
+    messages.command(
+      'mirror.native.describe',
+      { sessionId: other },
+      'native-2',
+    );
+    await settle();
+    surface.describe.mockImplementation((id: string) =>
+      Promise.resolve({ sessionId: id, surfaces: [1] }),
+    );
+    change();
+    await flush();
+    first.resolve(surfaceWith([]));
+    await flush(0);
+    expect(pushes()).toHaveLength(1);
+    expect(pushes()[0]).toMatchObject({
+      name: 'mirror.native.changed',
+      payload: { sessionId: other, surfaces: [1] },
+    });
+    await coordinator.dispose();
+  });
+
+  it('drops answers and pushes of a describe that outlives the connection', async () => {
+    const { messages, surface, coordinator, pushes, change } = setup();
+    const first = deferred<unknown>();
+    surface.describe.mockReset().mockReturnValueOnce(first.promise);
+    messages.command('mirror.native.describe', { sessionId }, 'native-1');
+    await settle();
+    change();
+    messages.changeState('retrying');
+    const before = messages.sent.length;
+    first.resolve(surfaceWith([]));
+    await flush();
+    expect(messages.sent.length).toBe(before);
+    expect(pushes()).toHaveLength(0);
+    await coordinator.dispose();
+  });
+
   it.each(['disconnect', 'dispose'] as const)(
     'stops pushing after %s',
     async (action) => {
