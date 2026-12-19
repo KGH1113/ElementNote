@@ -176,7 +176,7 @@ macOS는 페이지마다 둔 클립 뷰의 레이어 마스크로, Windows는 �
 | OBS 게임 캡처 | 해당 없음 | 포함되지 않음 |
 | OBS 디스플레이(화면) 캡처 | 포함 | 포함 |
 | Discord 창 공유 | 포함 | 미확인 |
-| OrbitRender 리플레이 렌더 | 포함 ([따로 그림](https://github.com/KGH1113/Element/blob/main/docs/features/orbitrender.md)) | 미확인 |
+| TUFReplay·OrbitRender 리플레이 렌더 | 포함 ([따로 그림](../mod/Viewer/README.md#replay-renders)) | 미확인 |
 
 Windows의 키뷰어는 게임이 그린 프레임 위의 레이어로 합성됩니다. 게임 캡처와
 BitBlt는 게임 프레임만 가져가므로 키뷰어가 빠집니다. 게임에 GPU 작업을 더하지

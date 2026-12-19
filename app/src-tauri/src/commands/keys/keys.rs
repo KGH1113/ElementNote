@@ -615,7 +615,7 @@ pub fn keys_get_counters(state: State<'_, AppState>) -> CmdResult<KeyCounters> {
     Ok(state.displayed_key_counters())
 }
 
-/// Element reports that TUFReplay starts replaying a run. Until `keys_replay_end`, presses
+/// ElementNoteMod reports that TUFReplay starts replaying a run. Until `keys_replay_end`, presses
 /// count from `counters`, the counts the run was recorded at, and stay out of the saved
 /// totals. Without `counters` the replay starts from the current counts.
 #[tauri::command]
@@ -629,7 +629,7 @@ pub fn keys_replay_begin(
     Ok(())
 }
 
-/// Element reports that the replay ended; the player's own counts show again.
+/// ElementNoteMod reports that the replay ended; the player's own counts show again.
 #[tauri::command]
 pub fn keys_replay_end(app: AppHandle, state: State<'_, AppState>) -> CmdResult<bool> {
     let ended = state.end_replay_key_counters(&app);

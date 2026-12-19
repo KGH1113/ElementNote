@@ -116,5 +116,8 @@ internal static class LimiterTests
       "standalone limiter loaded Element");
     ElementKitTests.Run();
     Console.WriteLine("LIMITER_TESTS_OK standalone, ElementKit, priority, switching, cancellation, reconnect and shutdown");
+    RenderTests.Run();
+    ReplayTests.Run();
+    Console.WriteLine("RENDER_TESTS_OK placement, crop, replies, session, TUFReplay provider and element-note render");
   }
 }

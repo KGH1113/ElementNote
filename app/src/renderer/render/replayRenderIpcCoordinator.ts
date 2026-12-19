@@ -7,16 +7,16 @@ import type {
 import type { RenderSurfacePort } from '../application/ports/renderSurfacePort';
 
 /**
- * Bumped when Element's render messages change incompatibly.
+ * Bumped when the game's render messages change incompatibly.
  * 2: the viewers draw into videos; frames get no answer and `render.finish`
  * returns the videos.
  */
-export const elementRenderProtocolVersion = 2;
+export const replayRenderProtocolVersion = 2;
 
-/** Every answer goes back to Element as this command. */
-export const elementRenderReply = 'render.reply';
+/** Every answer goes back to ElementNoteMod as this command. */
+export const replayRenderReply = 'render.reply';
 
-// Element pulses while it records. A game that stops talking (a crash, or a
+// ElementNoteMod pulses while it records. A game that stops talking (a crash, or a
 // render cancelled without End) must not keep live input gated for long.
 const leaseMs = 30_000;
 
@@ -30,13 +30,14 @@ const requests = [
 type Request = (typeof requests)[number];
 
 /**
- * Element's replay renders on the `element` channel. The game never waits for a
+ * TUFReplay's replay renders, which ElementNoteMod hands over on the
+ * `element-note` channel. The game never waits for a
  * frame: frames are queued in the order they arrive and answered by nothing.
  * The viewers draw them into videos, and `render.finish` answers with the
  * videos once every frame is in, or with why they failed. Answers go back as a
- * command, which Element runs off its game thread, where it is waiting.
+ * command, which ElementNoteMod runs off its game thread, where it is waiting.
  */
-export class ElementRenderIpcCoordinator {
+export class ReplayRenderIpcCoordinator {
   private sessionId: string | null = null;
   // Settles with whether the current session began; frames wait for it.
   private began: Promise<boolean> = Promise.resolve(false);
@@ -83,7 +84,7 @@ export class ElementRenderIpcCoordinator {
 
   private announce(): void {
     this.messages.emit('render.available', {
-      protocolVersion: elementRenderProtocolVersion,
+      protocolVersion: replayRenderProtocolVersion,
       // render.begin may start the counts from a run's recorded ones.
       recordedCounters: true,
     });
@@ -212,7 +213,7 @@ export class ElementRenderIpcCoordinator {
   ): void {
     if (this.disposed || this.messages.state !== 'ready') return;
     try {
-      this.messages.send(elementRenderReply, {
+      this.messages.send(replayRenderReply, {
         requestId,
         sessionId,
         ...outcome,

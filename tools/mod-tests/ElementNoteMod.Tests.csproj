@@ -12,6 +12,7 @@
     <Reference Include="AdofaiIpc.Runtime" HintPath="../../vendor/adofai-ipc-runtime/ipc/AdofaiIpc.Runtime.dll" />
     <Reference Include="Assembly-CSharp" HintPath="$(AdofaiManaged)/Assembly-CSharp.dll" />
     <Reference Include="UnityEngine.CoreModule" HintPath="$(AdofaiManaged)/UnityEngine.CoreModule.dll" />
+    <Reference Include="UnityEngine.UIModule" HintPath="$(AdofaiManaged)/UnityEngine.UIModule.dll" />
     <Reference Include="SkyHook.Unity" HintPath="$(AdofaiManaged)/SkyHook.Unity.dll" />
     <Reference Include="Newtonsoft.Json" HintPath="$(AdofaiManaged)/Newtonsoft.Json.dll" />
   </ItemGroup>

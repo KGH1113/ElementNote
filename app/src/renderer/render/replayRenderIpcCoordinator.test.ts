@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeMessagePort, testScheduler } from '../__tests__/fakeMessagePort';
 import {
-  ElementRenderIpcCoordinator,
-  elementRenderReply,
-} from './elementRenderIpcCoordinator';
+  ReplayRenderIpcCoordinator,
+  replayRenderReply,
+} from './replayRenderIpcCoordinator';
 
 const sessionId = '123456789012345678901234567890ab';
 const otherSession = 'ffffffffffffffffffffffffffffffff';
@@ -22,14 +22,14 @@ function setup() {
     end: vi.fn().mockResolvedValue({ ended: true }),
     touch: vi.fn().mockResolvedValue(undefined),
   };
-  const coordinator = new ElementRenderIpcCoordinator(
+  const coordinator = new ReplayRenderIpcCoordinator(
     messages,
     surface,
     testScheduler,
     () => clock,
   );
   const replies = () =>
-    messages.sent.filter((message) => message.name === elementRenderReply);
+    messages.sent.filter((message) => message.name === replayRenderReply);
   const advance = (milliseconds: number) => {
     clock += milliseconds;
     vi.advanceTimersByTime(milliseconds);
@@ -44,7 +44,7 @@ function setup() {
   return { messages, surface, coordinator, replies, advance, frame };
 }
 
-describe('Element render messages', () => {
+describe('Replay render messages', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
