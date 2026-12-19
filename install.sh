@@ -21,7 +21,7 @@ for file in ElementNoteMod.dll Info.json ipc/manifest.json; do
   [ -f "$staged/$file" ] || { echo "The staged mod is missing $file" >&2; exit 1; }
 done
 mkdir -p "$destination"
-# Settings.xml stays: it is the player's.
-rsync -a --delete --exclude Settings.xml "$staged/" "$destination/"
+# Settings.xml and Profiles stay: they are the player's.
+rsync -a --delete --exclude Settings.xml --exclude Profiles "$staged/" "$destination/"
 rm -f "$destination/ElementKit.dll" "$destination/ElementUI.Core.dll"
 echo "Installed ElementNoteMod at $destination"

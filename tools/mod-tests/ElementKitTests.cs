@@ -72,7 +72,7 @@ internal static class ElementKitTests
     Publish(WithOption(true));
     Check(!session.ElementEnabled && changes == 5, "unsubscribed");
     Publish(null);
-    Console.WriteLine("Checked Kit.Changed through the bundled IPC runtime with a local peer.");
+    Console.WriteLine("Checked Kit.Watch through the bundled IPC runtime with a local peer.");
   }
 
   // Use the router bundled with the mod, without a listener or a running game.

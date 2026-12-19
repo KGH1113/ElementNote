@@ -6,14 +6,11 @@
 export const IPC_NAMESPACES = {
   /**
    * ElementNoteMod (`mod/`): the game link for the launcher, viewers, key
-   * limiter, and the key counts and key viewer videos of TUFReplay's runs. An
-   * app the game opened closes once this is gone.
+   * limiter, each Element profile's key viewers, and the key counts and key
+   * viewer videos of TUFReplay's runs. An app the game opened closes once this
+   * is gone.
    */
   elementNote: { name: 'element-note', protocolMajor: 1 },
-  /**
-   * Element: profile key viewers, for as long as Element still offers them.
-   */
-  element: { name: 'element', protocolMajor: 1 },
 } as const;
 
 export type IpcNamespaceName =

@@ -115,6 +115,7 @@ internal static class LimiterTests
     Check(!AppDomain.CurrentDomain.GetAssemblies().Any(a => a.GetName().Name is "Element" or "ElementKit"),
       "standalone limiter loaded Element");
     ElementKitTests.Run();
+    ProfileTests.Run();
     Console.WriteLine("LIMITER_TESTS_OK standalone, ElementKit, priority, switching, cancellation, reconnect and shutdown");
     RenderTests.Run();
     ReplayTests.Run();
