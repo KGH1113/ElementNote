@@ -3,7 +3,7 @@ import {
   KeyLimiterIpcCoordinator,
   type KeyLimiterCoordinatorOptions,
 } from '../ipc/keyLimiterIpcCoordinator';
-import { ElementRenderIpcCoordinator } from '../render/elementRenderIpcCoordinator';
+import { ReplayRenderIpcCoordinator } from '../render/replayRenderIpcCoordinator';
 import type { RenderSurfacePort } from '../application/ports/renderSurfacePort';
 import { NativeViewerIpcCoordinator } from '../nativeViewers/nativeViewerIpcCoordinator';
 import {
@@ -103,9 +103,9 @@ export function startRenderMessages(): () => Promise<void> {
     end: (sessionId) => invoke('dmnote_render_end', { sessionId }),
     touch: () => invoke('dmnote_render_touch'),
   };
-  // Element's replay renders (OrbitRender) over the game's `element` channel.
-  const elementRenders = new ElementRenderIpcCoordinator(
-    applicationMessages(ELEMENT),
+  // TUFReplay's replay renders, which ElementNoteMod hands over.
+  const replayRenders = new ReplayRenderIpcCoordinator(
+    applicationMessages(ELEMENT_NOTE),
     surface,
     wallClockScheduler,
   );
@@ -129,9 +129,10 @@ export function startRenderMessages(): () => Promise<void> {
     },
     wallClockScheduler,
   );
-  // TUFReplay saves these counts with each run and replays count apart from them.
+  // TUFReplay saves these counts with each run through ElementNoteMod, and
+  // replays count apart from them.
   const keyCounters = new KeyCounterIpcCoordinator(
-    applicationMessages(ELEMENT),
+    applicationMessages(ELEMENT_NOTE),
     {
       read: () => invoke<KeyCounts>('keys_get_counters'),
       beginReplay: (counters) => invoke('keys_replay_begin', { counters }),
@@ -152,7 +153,7 @@ export function startRenderMessages(): () => Promise<void> {
     profileKeyViewers.dispose();
     await keyCounters.dispose();
     await viewers.dispose();
-    await elementRenders.dispose();
+    await replayRenders.dispose();
     await closeApplicationMessages();
   };
   window.addEventListener(

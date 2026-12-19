@@ -76,7 +76,7 @@ internal static class ElementKitTests
   }
 
   // Use the router bundled with the mod, without a listener or a running game.
-  private static IIpcRuntime LocalRuntime()
+  internal static IIpcRuntime LocalRuntime()
   {
     Action<Action> dispatch = action => action();
     var registry = new IpcRegistry(dispatch);

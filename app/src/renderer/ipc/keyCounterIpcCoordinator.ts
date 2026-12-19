@@ -18,9 +18,9 @@ export interface KeyCounterPort {
 export const keyCounterProtocolVersion = 1;
 
 /**
- * The game's side of TUFReplay's saved runs. Element reads the counts as a run
- * starts recording; while TUFReplay replays a run in the game, presses count
- * from the counts that run was recorded at and never reach the saved totals.
+ * The game's side of TUFReplay's saved runs. ElementNoteMod reads the counts as
+ * a run starts recording; while TUFReplay replays a run in the game, presses
+ * count from the counts that run was recorded at and never reach the saved totals.
  */
 export class KeyCounterIpcCoordinator {
   private readonly subscriptions: Unsubscribe[] = [];

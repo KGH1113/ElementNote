@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ElementNoteMod.Render;
 using UnityEngine;
 
 namespace ElementNoteMod.Viewer;
@@ -9,6 +10,7 @@ internal sealed class ViewerPage
 {
   private readonly string _suffix = ":" + Guid.NewGuid().ToString("N");
   private Rect _rect;
+  private int _screenWidth, _screenHeight;
   private IReadOnlyList<Rect> _covers;
   private bool _shown;
   private int _width, _height;
@@ -39,7 +41,32 @@ internal sealed class ViewerPage
     _rect = rect;
     _shown = shown;
     _covers = covers;
+    // The screen the rect counts in; a render may start after the game view changed.
+    _screenWidth = Screen.width;
+    _screenHeight = Screen.height;
     return true;
+  }
+
+  /// <summary>
+  /// This copy in a video of the given size where the game shows it, at the size of its
+  /// page; null while it doesn't show. Before ElementNote describes the page, its viewport
+  /// is guessed from the copy's size.
+  /// </summary>
+  public RenderViewerPlacement RenderPlacement(int videoWidth, int videoHeight)
+  {
+    if (!_shown || Kind == null || !(Size.x > 0))
+      return null;
+    return RenderViewerPlacement.Create(
+      Kind,
+      _rect,
+      _screenWidth,
+      _screenHeight,
+      _rect.width / Size.x,
+      _source?.Width ?? Size.x,
+      _source?.Height ?? Size.y,
+      videoWidth,
+      videoHeight
+    );
   }
 
   public void Detach(GameWebView host)
