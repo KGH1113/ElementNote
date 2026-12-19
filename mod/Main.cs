@@ -2,6 +2,7 @@ using System;
 using ElementNoteMod.App;
 using ElementNoteMod.Ipc;
 using ElementNoteMod.Limiter;
+using ElementNoteMod.Profiles;
 using ElementNoteMod.Replay;
 using ElementNoteMod.Settings;
 using ElementNoteMod.Viewer;
@@ -13,7 +14,8 @@ namespace ElementNoteMod;
 /// ElementNoteMod carries ElementNote into the game: it installs the app this mod
 /// ships, opens it with the game, and keeps the <c>element-note</c> IPC namespace
 /// ElementNote connects to. Element places the in-game viewers; TUFReplay's
-/// renders get them from this mod directly.
+/// renders get them from this mod directly, and each Element profile keeps its
+/// own key viewers through it.
 /// </summary>
 public static class Main
 {
@@ -24,6 +26,7 @@ public static class Main
   private static ElementNoteIpcChannel _ipc;
   private static KeyLimiterRuntime _limiter;
   private static ReplayRuntime _replay;
+  private static ProfileKeyViewers _profiles;
   private static bool _waitsForElement;
   internal static ViewerRuntime Viewers { get; private set; }
 
@@ -38,6 +41,7 @@ public static class Main
       _limiter?.Tick();
       Viewers?.Tick();
       _replay?.Tick();
+      _profiles?.Tick();
     };
     mod.OnGUI = _ =>
     {
@@ -79,6 +83,8 @@ public static class Main
       Viewers = new ViewerRuntime(mod.Path, _launcher.OpenIfClosed, LogError, LogWarning);
       _limiter = new KeyLimiterRuntime(LogError);
       _replay = new ReplayRuntime(Viewers, Log, LogWarning);
+      UnityModManager.ModEntry element = UnityModManager.FindMod("Element");
+      _profiles = new ProfileKeyViewers(mod.Path, () => element?.Active == true, LogError, LogWarning);
       _ipc = new ElementNoteIpcChannel(
         mod.Path,
         mod.Info.Version,
@@ -86,7 +92,8 @@ public static class Main
         Viewers.Endpoint,
         _limiter.Endpoint,
         _replay.Renders,
-        _replay.Counters
+        _replay.Counters,
+        _profiles.Endpoint
       );
       _ipc.Enable();
     }
@@ -96,6 +103,8 @@ public static class Main
       LogError("Open the element-note IPC namespace", exception);
       _ipc?.Dispose();
       _ipc = null;
+      _profiles?.Dispose();
+      _profiles = null;
       _replay?.Dispose();
       _replay = null;
       _limiter?.Dispose();
@@ -109,6 +118,8 @@ public static class Main
   private static void Disable()
   {
     _app = null;
+    _profiles?.Dispose();
+    _profiles = null;
     _replay?.Dispose();
     _replay = null;
     Viewers?.Dispose();

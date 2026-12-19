@@ -36,7 +36,6 @@ export const wallClockScheduler: SchedulerPort = {
 };
 let supervisor: ConnectionSupervisor<IpcConnection> | undefined;
 const messagePorts = new Map<IpcNamespaceName, SdkMessagePort>();
-const ELEMENT = IPC_NAMESPACES.element.name;
 const ELEMENT_NOTE = IPC_NAMESPACES.elementNote.name;
 function applicationMessages(namespace: IpcNamespaceName): SdkMessagePort {
   supervisor ??= new ConnectionSupervisor(
@@ -139,9 +138,9 @@ export function startRenderMessages(): () => Promise<void> {
       endReplay: () => invoke('keys_replay_end'),
     },
   );
-  // Each Element profile keeps its own key viewers; the game says when to swap them.
+  // Each Element profile keeps its own key viewers; ElementNoteMod says when to swap them.
   const profileKeyViewers = new ProfileKeyViewersIpcCoordinator(
-    applicationMessages(ELEMENT),
+    applicationMessages(ELEMENT_NOTE),
     {
       owner: () => invoke<string | null>('profile_key_viewers_owner'),
       save: (path) => invoke('profile_key_viewers_save', { path }),
