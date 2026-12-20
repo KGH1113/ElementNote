@@ -29,7 +29,7 @@ ElementNoteMod는 ADOFAI-IPC 이름공간 `element-note`를 엽니다(`mod/Ipc/E
 ```bash
 ./scripts/run.sh package                                   # macOS (Mac에서)
 ELEMENTNOTE_PACKAGE_PLATFORMS="macos windows" \
-ELEMENTNOTE_WINDOWS_ZIP=/path/ElementNote-v1.6.0-windows-x64-portable.zip \
+ELEMENTNOTE_WINDOWS_ZIP=/path/ElementNote-v1.0.0-windows-x64-portable.zip \
   ./scripts/run.sh package
 ```
 

@@ -4,7 +4,7 @@
 // the only writer: the app's `npm version` hook (app/scripts/sync-version.cjs)
 // calls it.
 //   node scripts/version.mjs [check]
-//   node scripts/version.mjs set 1.7.0
+//   node scripts/version.mjs set 1.1.0
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -52,7 +52,7 @@ if (command === 'check') {
   if (!SEMVER.test(version)) fail(`${version} is not a version like 1.2.3.`);
   console.log(version);
 } else if (command === 'set') {
-  if (!value || !SEMVER.test(value)) fail('Give a version like 1.7.0: node scripts/version.mjs set 1.7.0');
+  if (!value || !SEMVER.test(value)) fail('Give a version like 1.1.0: node scripts/version.mjs set 1.1.0');
   for (const entry of entries) {
     const text = entry.text.replace(entry.pattern, (_, before, _old, after) => `${before}${value}${after}`);
     fs.writeFileSync(path.join(root, entry.file), text);
