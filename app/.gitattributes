@@ -1,2 +1,5 @@
 # 벤더링된 Steinberg ASIO SDK 소스는 원본 바이트 보존 (EOL 정규화 금지)
 src-tauri/vendor/asio-sdk/** -text
+
+# 벤더링된 ADOFAI-IPC SDK 소스는 LF 그대로 (Windows 체크아웃에서도 source.json 해시와 맞도록)
+vendor/adofai-ipc/** text eol=lf
