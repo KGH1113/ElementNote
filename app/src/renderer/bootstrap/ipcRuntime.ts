@@ -3,7 +3,7 @@ import {
   KeyLimiterIpcCoordinator,
   type KeyLimiterCoordinatorOptions,
 } from '../ipc/keyLimiterIpcCoordinator';
-import { ElementRenderIpcCoordinator } from '../render/elementRenderIpcCoordinator';
+import { ReplayRenderIpcCoordinator } from '../render/replayRenderIpcCoordinator';
 import type { RenderSurfacePort } from '../application/ports/renderSurfacePort';
 import { NativeViewerIpcCoordinator } from '../nativeViewers/nativeViewerIpcCoordinator';
 import {
@@ -36,7 +36,6 @@ export const wallClockScheduler: SchedulerPort = {
 };
 let supervisor: ConnectionSupervisor<IpcConnection> | undefined;
 const messagePorts = new Map<IpcNamespaceName, SdkMessagePort>();
-const ELEMENT = IPC_NAMESPACES.element.name;
 const ELEMENT_NOTE = IPC_NAMESPACES.elementNote.name;
 function applicationMessages(namespace: IpcNamespaceName): SdkMessagePort {
   supervisor ??= new ConnectionSupervisor(
@@ -76,7 +75,7 @@ export function createKeyLimiterCoordinator(
 ): KeyLimiterIpcCoordinator {
   return new KeyLimiterIpcCoordinator({
     ...options,
-    messages: applicationMessages(ELEMENT),
+    messages: applicationMessages(ELEMENT_NOTE),
     scheduler: wallClockScheduler,
   });
 }
@@ -103,9 +102,9 @@ export function startRenderMessages(): () => Promise<void> {
     end: (sessionId) => invoke('dmnote_render_end', { sessionId }),
     touch: () => invoke('dmnote_render_touch'),
   };
-  // Element's replay renders (OrbitRender) over the game's `element` channel.
-  const elementRenders = new ElementRenderIpcCoordinator(
-    applicationMessages(ELEMENT),
+  // TUFReplay's replay renders, which ElementNoteMod hands over.
+  const replayRenders = new ReplayRenderIpcCoordinator(
+    applicationMessages(ELEMENT_NOTE),
     surface,
     wallClockScheduler,
   );
@@ -129,18 +128,19 @@ export function startRenderMessages(): () => Promise<void> {
     },
     wallClockScheduler,
   );
-  // TUFReplay saves these counts with each run and replays count apart from them.
+  // TUFReplay saves these counts with each run through ElementNoteMod, and
+  // replays count apart from them.
   const keyCounters = new KeyCounterIpcCoordinator(
-    applicationMessages(ELEMENT),
+    applicationMessages(ELEMENT_NOTE),
     {
       read: () => invoke<KeyCounts>('keys_get_counters'),
       beginReplay: (counters) => invoke('keys_replay_begin', { counters }),
       endReplay: () => invoke('keys_replay_end'),
     },
   );
-  // Each Element profile keeps its own key viewers; the game says when to swap them.
+  // Each Element profile keeps its own key viewers; ElementNoteMod says when to swap them.
   const profileKeyViewers = new ProfileKeyViewersIpcCoordinator(
-    applicationMessages(ELEMENT),
+    applicationMessages(ELEMENT_NOTE),
     {
       owner: () => invoke<string | null>('profile_key_viewers_owner'),
       save: (path) => invoke('profile_key_viewers_save', { path }),
@@ -152,7 +152,7 @@ export function startRenderMessages(): () => Promise<void> {
     profileKeyViewers.dispose();
     await keyCounters.dispose();
     await viewers.dispose();
-    await elementRenders.dispose();
+    await replayRenders.dispose();
     await closeApplicationMessages();
   };
   window.addEventListener(

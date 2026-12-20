@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using ElementNoteMod.App;
+using ElementNoteMod.Render;
 using UnityEngine;
 
 namespace ElementNoteMod.Viewer;
@@ -17,6 +18,7 @@ internal sealed class ViewerRuntime : IDisposable
   private NativeViewerSurface[] _sources = Array.Empty<NativeViewerSurface>();
   private GameWebView _host;
   private bool _suspended;
+  private bool _rendering;
   private float _nextCheck, _nextErrorCheck;
   private ulong _revision;
   private string _pendingEdit;
@@ -25,6 +27,12 @@ internal sealed class ViewerRuntime : IDisposable
 
   public NativeViewerIpcEndpoint Endpoint { get; }
   public NativeViewerStatus Status { get; private set; }
+
+  /// <summary>ElementNote is connected for the in-game viewers, whatever its version.</summary>
+  public bool AppConnected => _session.Connected;
+
+  // The pages stay loaded and placed while hidden, so they come back at once.
+  private bool Hidden => _suspended || _rendering;
 
   public ViewerRuntime(string path, Action open, Action<string, Exception> error, Action<string> warning)
   {
@@ -61,6 +69,41 @@ internal sealed class ViewerRuntime : IDisposable
     return result;
   }
 
+  /// <summary>
+  /// Hides the pages over the game window while TUFReplay renders a run: the video gets
+  /// its own key viewers, and these would show live keys over the render.
+  /// </summary>
+  public void HideForRender(bool hidden)
+  {
+    if (_rendering == hidden)
+      return;
+    _rendering = hidden;
+    if (_host == null)
+      return;
+    try
+    {
+      foreach (ViewerPage page in _pages)
+        page.Apply(_host, Hidden, _width, _height);
+    }
+    catch (Exception error)
+    {
+      Failed(error);
+    }
+  }
+
+  /// <summary>Each copy the player sees, placed in a video of the given size. Unity main thread.</summary>
+  public IReadOnlyList<RenderViewerPlacement> RenderPlacements(int videoWidth, int videoHeight)
+  {
+    var placements = new List<RenderViewerPlacement>(_pages.Count);
+    foreach (ViewerPage page in _pages)
+    {
+      RenderViewerPlacement placement = page.Owner.IsAlive ? page.RenderPlacement(videoWidth, videoHeight) : null;
+      if (placement != null)
+        placements.Add(placement);
+    }
+    return placements;
+  }
+
   // Called only when a placement, visibility, limb or cover list changed.
   public void Place(ViewerPage page)
   {
@@ -75,7 +118,7 @@ internal sealed class ViewerRuntime : IDisposable
     {
       Fit();
       page.Attach(_host, Source(page.Kind), false);
-      page.Apply(_host, _suspended, _width, _height);
+      page.Apply(_host, Hidden, _width, _height);
     }
     catch (Exception error)
     {
@@ -142,7 +185,7 @@ internal sealed class ViewerRuntime : IDisposable
           foreach (ViewerPage page in _pages)
           {
             page.ReadSize(_host);
-            page.Apply(_host, _suspended, _width, _height);
+            page.Apply(_host, Hidden, _width, _height);
           }
         }
       }
@@ -180,7 +223,7 @@ internal sealed class ViewerRuntime : IDisposable
       foreach (ViewerPage page in _pages)
       {
         page.Attach(_host, Source(page.Kind), retry);
-        page.Apply(_host, false, _width, _height);
+        page.Apply(_host, _rendering, _width, _height);
       }
     }
     _suspended = false;

@@ -27,11 +27,11 @@ flowchart LR
 1. **dev에서 버전 올리기.** 앱과 모드는 같은 버전을 씁니다.
 
    ```bash
-   ./scripts/run.sh version set 1.7.0   # 모드 Info.json·csproj, 앱 package.json·tauri.conf.json·Cargo.toml/lock 등
+   ./scripts/run.sh version set 1.1.0   # 모드 Info.json·csproj, 앱 package.json·tauri.conf.json·Cargo.toml/lock 등
    ./scripts/run.sh version             # 모두 같은지 확인
    ```
 
-   릴리스 노트를 직접 쓰려면 `docs/releases/1.7.0.md`를 추가합니다. 없으면
+   릴리스 노트를 직접 쓰려면 `docs/releases/1.1.0.md`를 추가합니다. 없으면
    GitHub이 PR 목록으로 만듭니다.
 
 2. **dev에서 main으로 PR.** CI가 통과하면 merge합니다.
@@ -46,7 +46,7 @@ flowchart LR
    ```
 
    - origin이 `KGH1113/ElementNote`인지, main이 origin/main과 같고 작업 트리가
-     깨끗한지, `vX.Y.Z` 태그와 릴리스가 아직 없는지, Element의 ElementKit에 커밋하지
+     깨끗한지, `vX.Y.Z` 태그와 릴리스가 아직 없는지, Element의 ElementKit과 키 리미터 공용 코드에 커밋하지
      않은 변경이 없는지 확인합니다.
    - 이 커밋의 성공한 CD 실행에서 앱 두 개와 웹 레이어 DLL을 받습니다. 실행 중이면
      끝날 때까지 기다립니다.
@@ -74,9 +74,9 @@ GitHub 없이 패키지와 매니페스트를 확인합니다. Element가 설치
 Element는 ElementNoteMod가 없는 플레이어에게 설치를 권할 때
 `https://github.com/KGH1113/ElementNote/releases/latest/download/ElementNoteMod.update.json`을
 읽고, `v<version>/ElementNoteMod-<os>.zip`을 받아 크기와 SHA-256을 확인합니다.
-프리릴리스(`1.7.0-beta.1`)는 `--prerelease`로 게시되어 Element가 받지 않습니다.
+프리릴리스(`1.1.0-beta.1`)는 `--prerelease`로 게시되어 Element가 받지 않습니다.
 
-ElementNoteMod는 빌드할 때 쓴 ElementKit(`Kit.ApiLevel`)보다 오래된 Element 옆에서는
+ElementNoteMod는 빌드할 때 쓴 ElementKit(`Kit.ApiVersion`)보다 오래된 Element 옆에서는
 켜지지 않고, 모드 설정에 "Element를 업데이트하면 켜져요."를 보입니다. 그래서
 ElementNote를 먼저 게시하고, 그 ElementKit을 담은 Element를 이어서 게시합니다.
 
@@ -87,7 +87,7 @@ ElementNote를 먼저 게시하고, 그 ElementKit을 담은 Element를 이어�
 | No CD run of … on main has downloadable builds | 아티팩트가 만료됐거나(90일) CD가 실패했습니다. `gh workflow run cd.yml --ref main` 후 다시 실행합니다. |
 | CD run N failed | `gh run view N --log-failed`로 원인을 보고 dev에서 고쳐 다시 merge합니다. |
 | vX.Y.Z already exists | 이미 낸 버전입니다. dev에서 버전을 올려 다시 merge합니다. |
-| Element's ElementKit or ElementUI has uncommitted changes | Element 쪽 변경을 커밋하거나 stash한 뒤 다시 실행합니다. |
+| ElementKit, ElementUI or the shared key limiter has uncommitted changes | Element 쪽 변경을 커밋하거나 stash한 뒤 다시 실행합니다. |
 
 게시한 릴리스에 문제가 있으면 지우지 말고 고친 버전을 더 높은 번호로 냅니다.
 그 전까지는 이전 릴리스를 `gh release edit vX.Y.Z --latest`로 되돌려 두면 Element가

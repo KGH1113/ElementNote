@@ -127,4 +127,25 @@ describe('useKeyLimiterStatusStore', () => {
       },
     });
   });
+
+  it('clears the last applied keys when Element takes over and forgets priority on disconnect', () => {
+    const store = useKeyLimiterStatusStore.getState();
+    expect(store.connectionState).toBe('connecting');
+    store.setConnectionState('ready');
+    store.markSyncResult(request(2), response(2));
+    store.setElementEnabled(true);
+    expect(useKeyLimiterStatusStore.getState()).toMatchObject({
+      elementEnabled: true,
+      connectionState: 'ready',
+      deliveryState: 'idle',
+      lastAcknowledgement: null,
+    });
+    store.setConnectionState('disconnected');
+    expect(useKeyLimiterStatusStore.getState().elementEnabled).toBe(false);
+    store.reset();
+    expect(useKeyLimiterStatusStore.getState()).toMatchObject({
+      elementEnabled: false,
+      connectionState: 'connecting',
+    });
+  });
 });

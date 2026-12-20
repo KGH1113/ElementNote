@@ -190,8 +190,11 @@
     "addKnob": "노브"
   },
   "keyLimiter": {
+    "elementEnabled": "Element 키 리미터 켜짐",
     "connecting": "얼불춤 연결 중",
-    "connected": "Element 연결됨",
+    "connected": "얼불춤 연결됨",
+    "unavailable": "ElementNoteMod 연결 안 됨",
+    "disconnected": "얼불춤에 연결하지 못함",
     "sending": "변경사항 전송 중",
     "applied": "얼불춤에 적용됨",
     "released": "키 제한 해제됨",
@@ -674,6 +677,7 @@
     "frameLimitHelp": "레이닝을 1초에 몇 번까지 그릴지 정해요. 0이면 제한하지 않아요."
   },
   "outputs": {
+    "elementLimiterWarning": "Element 키 리미터가 켜져 있어요. Element → 일반에서 ‘Element 키뷰어의 키만 입력 허용’을 끄면 여기서 설정할 수 있어요.",
     "game": "얼불춤 안",
     "gameHelp": "Element 모드가 게임 화면 안에 그려요.",
     "connected": "연결됨",

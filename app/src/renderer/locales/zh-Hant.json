@@ -190,8 +190,11 @@
     "addKnob": "旋鈕"
   },
   "keyLimiter": {
+    "elementEnabled": "Element 已啟用按鍵限制",
     "connecting": "正在連接冰與火之舞",
-    "connected": "Element 已連線",
+    "connected": "已連線冰與火之舞",
+    "unavailable": "未連線至 ElementNoteMod",
+    "disconnected": "無法連接冰與火之舞",
     "sending": "正在傳送變更",
     "applied": "已套用至冰與火之舞",
     "released": "已解除按鍵限制",
@@ -674,6 +677,7 @@
     "frameLimitHelp": "每秒最多繪製 Raining 的次數。0 表示不限制。"
   },
   "outputs": {
+    "elementLimiterWarning": "Element 已啟用按鍵限制，ElementNote 的按鍵限制已暫停。請在 Element → General 關閉「Allow only keys from Element viewers」，即可在這裡使用。",
     "game": "冰與火之舞內",
     "gameHelp": "由 Element 模組在遊戲畫面中繪製。",
     "connected": "已連線",

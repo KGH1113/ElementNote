@@ -7,6 +7,7 @@
     <StagedModDir Condition="'$(StagedModDir)' == ''">$(MSBuildThisFileDirectory)../build/mod/ElementNoteMod/</StagedModDir>
   </PropertyGroup>
   <Import Project="$(ElementRepo)/Element/Directory.Build.props" Condition="'$(UnityModManagerDll)' == ''" />
+  <Import Project="$(ElementRepo)/Element/Infrastructure/Game/KeyLimiter.projitems" />
 
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
@@ -15,12 +16,13 @@
     <AssemblyName>ElementNoteMod</AssemblyName>
     <RootNamespace>ElementNoteMod</RootNamespace>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-    <Version>1.6.0</Version>
+    <Version>1.0.0</Version>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <MSBuildWarningsAsMessages>$(MSBuildWarningsAsMessages);MSB3277</MSBuildWarningsAsMessages>
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="ElementNoteMod.Tests" />
     <!--
       Element provides ElementKit and ElementUI at runtime; a copy next to
       ElementNoteMod.dll would split their types. Only Element constructs the viewer.
@@ -44,6 +46,14 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The shared ADOFAI limiter uses only assemblies shipped by the game and UMM. -->
+    <Reference Include="0Harmony" HintPath="$(HarmonyDll)" Private="false" />
+    <Reference Include="Assembly-CSharp" HintPath="$(AdofaiManaged)/Assembly-CSharp.dll" Private="false" />
+    <Reference Include="Assembly-CSharp-firstpass" HintPath="$(AdofaiManaged)/Assembly-CSharp-firstpass.dll" Private="false" />
+    <Reference Include="SkyHook.Unity" HintPath="$(AdofaiManaged)/SkyHook.Unity.dll" Private="false" />
+    <Reference Include="RDTools" HintPath="$(AdofaiManaged)/RDTools.dll" Private="false" />
+    <Reference Include="UnityEngine.UI" HintPath="$(AdofaiManaged)/UnityEngine.UI.dll" Private="false" />
+    <Reference Include="UnityEngine.UIModule" HintPath="$(AdofaiManaged)/UnityEngine.UIModule.dll" Private="false" />
     <!-- The staged folder carries the whole runtime bundle (StageMod); only these two are referenced. -->
     <Reference Include="AdofaiIpc.Contracts">
       <HintPath>$(AdofaiIpcBundle)/AdofaiIpc.Contracts.dll</HintPath>

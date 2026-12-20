@@ -7,6 +7,7 @@ import type {
 import type { KeyLimiterSyncRequest } from './keyLimiterSnapshot';
 export type KeyLimiterConnectionState = MessageState;
 export interface KeyLimiterSyncResponse {
+  elementEnabled?: boolean;
   ok: boolean;
   applied: boolean;
   reason: string;
@@ -24,6 +25,7 @@ export interface KeyLimiterCoordinatorOptions {
   acknowledgementMs?: number;
   retryMs?: number;
   onStateChange?: (state: KeyLimiterConnectionState, error?: unknown) => void;
+  onElementChange?: (enabled: boolean) => void;
   onSyncStart?: (request: KeyLimiterSyncRequest) => void;
   onSyncResult?: (
     request: KeyLimiterSyncRequest,
@@ -42,10 +44,17 @@ export class KeyLimiterIpcCoordinator {
   private cancelRetry?: Unsubscribe;
   private readonly subscriptions: Unsubscribe[];
   private disposed = false;
+  private elementEnabled = false;
   private state: MessageState;
   constructor(private readonly options: KeyLimiterCoordinatorOptions) {
     this.state = options.messages.state;
     this.subscriptions = [
+      options.messages.on('key-limiter.state.changed', (payload) => {
+        const enabled = (payload as { elementEnabled?: unknown } | null)
+          ?.elementEnabled;
+        if (this.state === 'ready' && typeof enabled === 'boolean')
+          this.setElementEnabled(enabled);
+      }),
       options.messages.on('key-limiter.profile.applied', (payload, message) => {
         const current = this.inFlight;
         if (!current || message.correlationId !== current.id) return;
@@ -62,6 +71,15 @@ export class KeyLimiterIpcCoordinator {
           result.supportedKeys.every((key) => typeof key === 'string') &&
           Array.isArray(result.unsupportedKeys) &&
           result.unsupportedKeys.every((key) => typeof key === 'string');
+        if (
+          valid &&
+          result.elementEnabled === true &&
+          result.sessionId === current.request.sessionId &&
+          result.revision === current.request.revision
+        ) {
+          this.setElementEnabled(true);
+          return;
+        }
         if (valid) options.onSyncResult?.(current.request, result);
         else
           options.onSyncError?.(
@@ -86,6 +104,7 @@ export class KeyLimiterIpcCoordinator {
         this.clearRetry();
         options.onStateChange?.(state, error);
         if (state !== 'ready') {
+          this.setElementEnabled(false);
           this.clearInFlight();
           this.pending = this.latest;
         } else {
@@ -98,9 +117,23 @@ export class KeyLimiterIpcCoordinator {
   get connectionState(): KeyLimiterConnectionState {
     return this.state;
   }
+  /** Drop obsolete acknowledgements and keep editing locally. When Element
+   * lets go, publish the newest tab even if it has the same revision. */
+  private setElementEnabled(enabled: boolean): void {
+    if (this.elementEnabled === enabled) return;
+    this.elementEnabled = enabled;
+    this.cancelDebounce?.();
+    this.cancelDebounce = undefined;
+    this.clearRetry();
+    this.clearInFlight();
+    this.pending = this.latest;
+    this.options.onElementChange?.(enabled);
+    if (!enabled) this.flush();
+  }
   enqueue(request: KeyLimiterSyncRequest): void {
     if (this.disposed) return;
     this.latest = this.pending = request;
+    if (this.elementEnabled) return;
     this.clearRetry();
     this.cancelDebounce?.();
     this.cancelDebounce = this.options.scheduler.delay(() => {
@@ -137,6 +170,7 @@ export class KeyLimiterIpcCoordinator {
   private flush(quiet = false): void {
     if (
       this.disposed ||
+      this.elementEnabled ||
       this.state !== 'ready' ||
       this.inFlight ||
       !this.pending

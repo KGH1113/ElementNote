@@ -1,4 +1,4 @@
-import type { KeyLimiterConnectionState } from '@src/renderer/ipc/keyLimiterIpcCoordinator';
+import type { MessageState } from '@src/renderer/application/ports/messagePort';
 import {
   useKeyLimiterStatusStore,
   type KeyLimiterDeliveryState,
@@ -12,54 +12,81 @@ export interface StatusPresentation {
   icon: StatusIcon;
 }
 
-export function getKeyLimiterStatusPresentation(
-  connectionState: KeyLimiterConnectionState,
-  deliveryState: KeyLimiterDeliveryState,
-  hasUnsupportedKeys: boolean,
-): StatusPresentation {
-  if (connectionState === 'version-mismatch') {
+export interface GameLinkStatus {
+  /** ElementNoteMod's `element-note` channel: the game link itself. */
+  game: MessageState;
+  elementEnabled: boolean;
+  delivery: KeyLimiterDeliveryState;
+  hasUnsupportedKeys: boolean;
+}
+
+/** A game connection and key limiter now share ElementNoteMod's channel. */
+export function getKeyLimiterStatusPresentation({
+  game,
+  elementEnabled,
+  delivery,
+  hasUnsupportedKeys,
+}: GameLinkStatus): StatusPresentation {
+  if (game === 'version-mismatch') {
     return {
       labelKey: 'keyLimiter.versionMismatch',
       tone: 'error',
       icon: 'error',
     };
   }
-  if (connectionState === 'retrying') {
-    return {
-      labelKey: 'keyLimiter.reconnecting',
-      tone: 'warning',
-      icon: 'warning',
-    };
-  }
-  if (
-    connectionState === 'disconnected' ||
-    connectionState === 'connecting' ||
-    connectionState === 'disposed'
-  ) {
+  if (game !== 'ready') {
+    if (game === 'retrying') {
+      return {
+        labelKey: 'keyLimiter.reconnecting',
+        tone: 'warning',
+        icon: 'warning',
+      };
+    }
+    if (game === 'unavailable') {
+      return {
+        labelKey: 'keyLimiter.unavailable',
+        tone: 'warning',
+        icon: 'warning',
+      };
+    }
+    if (game === 'disconnected') {
+      return {
+        labelKey: 'keyLimiter.disconnected',
+        tone: 'error',
+        icon: 'error',
+      };
+    }
     return {
       labelKey: 'keyLimiter.connecting',
       tone: 'neutral',
       icon: 'progress',
     };
   }
-  if (deliveryState === 'error') {
+  if (elementEnabled) {
+    return {
+      labelKey: 'keyLimiter.elementEnabled',
+      tone: 'warning',
+      icon: 'warning',
+    };
+  }
+  if (delivery === 'error') {
     return {
       labelKey: 'keyLimiter.deliveryFailed',
       tone: 'error',
       icon: 'error',
     };
   }
-  if (deliveryState === 'sending') {
+  if (delivery === 'sending') {
     return {
       labelKey: 'keyLimiter.sending',
       tone: 'progress',
       icon: 'progress',
     };
   }
-  if (deliveryState === 'applied') {
+  if (delivery === 'applied') {
     return { labelKey: 'keyLimiter.applied', tone: 'success', icon: 'check' };
   }
-  if (deliveryState === 'released') {
+  if (delivery === 'released') {
     return { labelKey: 'keyLimiter.released', tone: 'success', icon: 'check' };
   }
   if (hasUnsupportedKeys) {
@@ -70,18 +97,18 @@ export function getKeyLimiterStatusPresentation(
 
 /** The game connection as the top bar and the settings both show it. */
 export function useKeyLimiterStatusPresentation(): StatusPresentation {
-  const connectionState = useKeyLimiterStatusStore(
-    (state) => state.connectionState,
+  const game = useKeyLimiterStatusStore((state) => state.connectionState);
+  const elementEnabled = useKeyLimiterStatusStore(
+    (state) => state.elementEnabled,
   );
-  const deliveryState = useKeyLimiterStatusStore(
-    (state) => state.deliveryState,
-  );
+  const delivery = useKeyLimiterStatusStore((state) => state.deliveryState);
   const hasUnsupportedKeys = useKeyLimiterStatusStore(
     (state) => (state.lastAcknowledgement?.unsupportedKeys.length ?? 0) > 0,
   );
-  return getKeyLimiterStatusPresentation(
-    connectionState,
-    deliveryState,
+  return getKeyLimiterStatusPresentation({
+    game,
+    elementEnabled,
+    delivery,
     hasUnsupportedKeys,
-  );
+  });
 }

@@ -44,7 +44,7 @@ const RESIZE_ANCHORS: { value: OverlayResizeAnchor; key: string }[] = [
 
 type GameSetting = 'inGameViewersEnabled' | 'keyLimiterEnabled';
 
-/** Inside ADOFAI: drawn by the Element mod, which also limits the keys. */
+/** ElementNoteMod reports when Element has reserved the game's limiter. */
 function useGameOutput(showAlert: OutputSettingsProps['showAlert']) {
   const { t, i18n } = useTranslation();
   const presentation = useKeyLimiterStatusPresentation();
@@ -58,6 +58,9 @@ function useGameOutput(showAlert: OutputSettingsProps['showAlert']) {
     (state) => state.lastAcknowledgement,
   );
   const error = useKeyLimiterStatusStore((state) => state.error);
+  const elementEnabled = useKeyLimiterStatusStore(
+    (state) => state.elementEnabled,
+  );
   const appliedAt = useMemo(() => {
     if (!acknowledgement) return null;
     return new Intl.DateTimeFormat(i18n.language, {
@@ -94,8 +97,12 @@ function useGameOutput(showAlert: OutputSettingsProps['showAlert']) {
     },
     status,
     tone: presentation.tone,
-    keyLimiterEnabled,
-    toggleKeyLimiter: () => change('keyLimiterEnabled', keyLimiterEnabled),
+    elementEnabled,
+    keyLimiterEnabled: !elementEnabled && keyLimiterEnabled,
+    toggleKeyLimiter: () => {
+      if (!useKeyLimiterStatusStore.getState().elementEnabled)
+        change('keyLimiterEnabled', keyLimiterEnabled);
+    },
     acknowledgement,
     appliedAt,
     error,
@@ -116,24 +123,33 @@ function KeyLimiterGroup({ game }: { game: ReturnType<typeof useGameOutput> }) {
     >
       <SettingToggleRow
         label={t('outputs.keyLimiter')}
-        description={t('outputs.keyLimiterHelp')}
+        description={
+          game.elementEnabled ? undefined : t('outputs.keyLimiterHelp')
+        }
+        disabled={game.elementEnabled}
         checked={game.keyLimiterEnabled}
         onToggle={game.toggleKeyLimiter}
       />
-      <SettingRow
-        label={t('outputs.applied')}
-        description={t('outputs.appliedHelp')}
-      >
-        <span className="en-settings-value">
-          {acknowledgement
-            ? t('outputs.appliedValue', {
-                name: acknowledgement.profile.name,
-                count: acknowledgement.supportedKeys.length,
-                time: game.appliedAt ?? '',
-              })
-            : t('outputs.appliedWaiting')}
-        </span>
-      </SettingRow>
+      {game.elementEnabled ? (
+        <p className="en-settings-status en-settings-warning" role="alert">
+          {t('outputs.elementLimiterWarning')}
+        </p>
+      ) : (
+        <SettingRow
+          label={t('outputs.applied')}
+          description={t('outputs.appliedHelp')}
+        >
+          <span className="en-settings-value">
+            {acknowledgement
+              ? t('outputs.appliedValue', {
+                  name: acknowledgement.profile.name,
+                  count: acknowledgement.supportedKeys.length,
+                  time: game.appliedAt ?? '',
+                })
+              : t('outputs.appliedWaiting')}
+          </span>
+        </SettingRow>
+      )}
       {unsupportedKeys.length > 0 && (
         <p className="en-settings-status en-settings-warning" role="status">
           {t('outputs.unsupportedKeys', { keys: unsupportedKeys.join(', ') })}

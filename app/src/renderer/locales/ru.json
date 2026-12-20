@@ -190,8 +190,11 @@
     "addKnob": "Ручка"
   },
   "keyLimiter": {
+    "elementEnabled": "Лимитер Element включён",
     "connecting": "Подключение к ADOFAI",
-    "connected": "Element подключён",
+    "connected": "ADOFAI подключена",
+    "unavailable": "Нет связи с ElementNoteMod",
+    "disconnected": "Не удалось подключиться к ADOFAI",
     "sending": "Отправка изменений",
     "applied": "Применено в ADOFAI",
     "released": "Ограничение клавиш снято",
@@ -674,6 +677,7 @@
     "frameLimitHelp": "Сколько раз в секунду Raining рисуется максимум. 0 — без лимита."
   },
   "outputs": {
+    "elementLimiterWarning": "Лимитер клавиш Element включён, поэтому лимитер ElementNote приостановлен. Чтобы использовать его здесь, отключите «Allow only keys from Element viewers» в Element → General.",
     "game": "В ADOFAI",
     "gameHelp": "Мод Element рисует клавиши прямо в игре.",
     "connected": "Подключено",

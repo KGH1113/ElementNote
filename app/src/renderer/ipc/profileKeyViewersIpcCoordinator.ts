@@ -27,10 +27,11 @@ export interface ProfileKeyViewersPort {
 export const profileKeyViewersProtocolVersion = 1;
 
 /**
- * Element's profiles each keep their own key viewers. The game owns the
- * profiles and the files; ElementNote only saves and loads every key viewer at
- * once when asked, and says whose key viewers are on screen when it connects.
- * Requests run one after another, in the order they came.
+ * Element's profiles each keep their own key viewers. ElementNoteMod follows
+ * Element's profile in use and keeps the waiting profiles' files; ElementNote
+ * only saves and loads every key viewer at once when asked, and says whose key
+ * viewers are on screen when it connects. Requests run one after another, in
+ * the order they came.
  */
 export class ProfileKeyViewersIpcCoordinator {
   private readonly subscriptions: Unsubscribe[] = [];

@@ -93,17 +93,20 @@ namespace Element.Editor
         Press(Rows(AddMenu(editor)).Single(row => row.name == "Add Extension"));
         RectTransform list = Field<ListMenu>(Kind<ModKind>(editor), "_menu").Root;
         Assert(warnings.Count == 0, string.Join(" | ", warnings));
+        int added = Session(editor).History.Version;
         Press(Rows(list).Single(row => row.name == "Add ElementNoteMod/viewer"));
         Settle();
-        var screen = (ModEditorScreen)Kind<ModKind>(editor).Editor;
-        Assert(screen.IsOpen, "Open viewer settings");
-        screen.Close(true, true);
-        Settle();
+        Assert(Kind<ModKind>(editor).Editor?.IsOpen != true && Session(editor).History.Version == added + 1,
+          "The viewer has no editing screen: it is placed at once, one undo step");
         var element = host.LayoutTargets.OfType<ModOverlayElement>().Last();
         Select(editor, IndexOf(editor, element));
         Settle();
         var bar = ElementBar(editor);
         Assert(bar.Visible && SegmentShown(bar.Root) == 0, "Hand is selected");
+        Assert(ByName<Pressable>(bar.Root, "Edit mod element") == null && ByName<Pressable>(bar.Root, "Grow from") != null
+          && ByName<RectTransform>(bar.Root, "Drag element toolbar") != null,
+          "The toolbar has its grip and Grow from, and no Edit element");
+        Assert(!Kind<ModKind>(editor).Edit(element), "Edit, a double-click and Enter open nothing");
         if (i == 1)
         {
           int version = Session(editor).History.Version;

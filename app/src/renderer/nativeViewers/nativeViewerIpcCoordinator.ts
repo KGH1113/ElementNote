@@ -54,7 +54,12 @@ const notReadyRetryMs = 500;
  */
 export class NativeViewerIpcCoordinator {
   private readonly subscriptions: Unsubscribe[] = [];
-  private readonly inFlight = new Map<string, Promise<Outcome>>();
+  private readonly inFlight = new Map<
+    string,
+    { promise: Promise<Outcome>; version: number }
+  >();
+  /** Counts what changed under the pages; a call that began earlier is stale. */
+  private changeVersion = 0;
   private session?: Subscription;
   private pendingChange?: Unsubscribe;
   private generation = 0;
@@ -84,11 +89,15 @@ export class NativeViewerIpcCoordinator {
       );
     if (surface.onChanged && scheduler)
       this.subscriptions.push(
-        surface.onChanged(() => this.scheduleChange(changeDebounceMs)),
+        surface.onChanged(() => {
+          this.changeVersion++;
+          this.scheduleChange(changeDebounceMs);
+        }),
       );
     if (surface.onInGameChanged)
       this.subscriptions.push(
         surface.onInGameChanged(() => {
+          this.changeVersion++;
           if (this.messages.state === 'ready') this.announce();
         }),
       );
@@ -157,21 +166,33 @@ export class NativeViewerIpcCoordinator {
       );
   }
 
-  /** Concurrent requests for one session share a single native call. */
+  /**
+   * Concurrent requests for one session share a single native call, unless the
+   * pages changed after it began: then a fresh call follows it, so the change
+   * is not answered with the older descriptor.
+   */
   private describeOnce(sessionId: string): Promise<Outcome> {
-    let pending = this.inFlight.get(sessionId);
-    if (!pending) {
-      pending = this.surface
+    const current = this.inFlight.get(sessionId);
+    if (current && current.version === this.changeVersion)
+      return current.promise;
+    const version = this.changeVersion;
+    const run = () =>
+      this.surface
         .describe(sessionId)
         .then((result): Outcome => ({ ok: true, result }))
         .catch((error: unknown): Outcome => ({
           ok: false,
           code: codeOf(error),
-        }))
-        .finally(() => this.inFlight.delete(sessionId));
-      this.inFlight.set(sessionId, pending);
-    }
-    return pending;
+        }));
+    // `current.promise` never rejects, so the new call starts once it settles.
+    const promise: Promise<Outcome> = (
+      current ? current.promise.then(run) : run()
+    ).finally(() => {
+      if (this.inFlight.get(sessionId)?.promise === promise)
+        this.inFlight.delete(sessionId);
+    });
+    this.inFlight.set(sessionId, { promise, version });
+    return promise;
   }
 
   private scheduleChange(milliseconds: number): void {

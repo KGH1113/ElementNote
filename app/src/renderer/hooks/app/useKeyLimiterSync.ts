@@ -75,10 +75,12 @@ export function startKeyLimiterSync(
 export function useKeyLimiterSync(): void {
   useEffect(() => {
     if (window.__dmn_window_type !== 'main') return;
-    const status = useKeyLimiterStatusStore.getState();
+    useKeyLimiterStatusStore.getState().reset();
     const coordinator = createKeyLimiterCoordinator({
       onStateChange: (state, error) =>
         useKeyLimiterStatusStore.getState().setConnectionState(state, error),
+      onElementChange: (enabled) =>
+        useKeyLimiterStatusStore.getState().setElementEnabled(enabled),
       onSyncStart: (request) =>
         useKeyLimiterStatusStore.getState().markSyncStarted(request),
       onSyncResult: (request, response) =>
@@ -87,7 +89,6 @@ export function useKeyLimiterSync(): void {
         useKeyLimiterStatusStore.getState().markSyncError(request, error),
     });
 
-    status.reset();
     const stop = startKeyLimiterSync(coordinator);
     return () => {
       stop();

@@ -38,6 +38,16 @@ limb. ElementKit supplies screen bounds, visibility and cutouts. The mod
 sends placement changes on the main thread and checks for content size
 changes ten times a second.
 
+## Replay renders
+
+ElementNoteMod registers `ElementNote.Render` with TUFReplay's ReplayApi
+(`mod/Replay`), bound by reflection so it runs without TUFReplay. A recorded
+run saves ElementNote's key counts (`counters.read`). When TUFReplay renders a
+run, the mod sends the copies' placement and the recorded keys over
+`element-note` (`render.begin`, `render.frame`, `render.finish`, `render.end`),
+ElementNote draws each page into a video, and the mod hands those videos to
+OrbitRender to lay over the finished video. The in-game pages hide meanwhile.
+
 ## Checks
 
 Set `ELEMENT_REPO` to the Element checkout. Run `./scripts/run.sh mod-build`,
