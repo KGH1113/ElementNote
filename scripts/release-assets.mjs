@@ -2,7 +2,7 @@
 // Writes build/ElementNoteMod.update.json, the manifest Element reads from
 // https://github.com/KGH1113/ElementNote/releases/latest/download/ before it
 // downloads v<version>/<asset> (GitHubElementNoteModSource.cs in Element):
-//   { "schemaVersion": 1, "version": "1.7.0", "elementKit": 1,
+//   { "schemaVersion": 1, "version": "1.1.0", "elementKit": 1,
 //     "packages": { "macos":   { "asset": "ElementNoteMod-macos.zip", "bytes": 1, "sha256": "…", "unpackedBytes": 1 },
 //                   "windows": { "asset": "ElementNoteMod-windows.zip", … } } }
 // elementKit is the ElementKit version ElementNoteMod was built with, read

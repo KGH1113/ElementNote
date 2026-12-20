@@ -27,11 +27,11 @@ flowchart LR
 1. **dev에서 버전 올리기.** 앱과 모드는 같은 버전을 씁니다.
 
    ```bash
-   ./scripts/run.sh version set 1.7.0   # 모드 Info.json·csproj, 앱 package.json·tauri.conf.json·Cargo.toml/lock 등
+   ./scripts/run.sh version set 1.1.0   # 모드 Info.json·csproj, 앱 package.json·tauri.conf.json·Cargo.toml/lock 등
    ./scripts/run.sh version             # 모두 같은지 확인
    ```
 
-   릴리스 노트를 직접 쓰려면 `docs/releases/1.7.0.md`를 추가합니다. 없으면
+   릴리스 노트를 직접 쓰려면 `docs/releases/1.1.0.md`를 추가합니다. 없으면
    GitHub이 PR 목록으로 만듭니다.
 
 2. **dev에서 main으로 PR.** CI가 통과하면 merge합니다.
@@ -74,7 +74,7 @@ GitHub 없이 패키지와 매니페스트를 확인합니다. Element가 설치
 Element는 ElementNoteMod가 없는 플레이어에게 설치를 권할 때
 `https://github.com/KGH1113/ElementNote/releases/latest/download/ElementNoteMod.update.json`을
 읽고, `v<version>/ElementNoteMod-<os>.zip`을 받아 크기와 SHA-256을 확인합니다.
-프리릴리스(`1.7.0-beta.1`)는 `--prerelease`로 게시되어 Element가 받지 않습니다.
+프리릴리스(`1.1.0-beta.1`)는 `--prerelease`로 게시되어 Element가 받지 않습니다.
 
 ElementNoteMod는 빌드할 때 쓴 ElementKit(`Kit.ApiVersion`)보다 오래된 Element 옆에서는
 켜지지 않고, 모드 설정에 "Element를 업데이트하면 켜져요."를 보입니다. 그래서
