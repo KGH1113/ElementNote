@@ -3,3 +3,6 @@ src-tauri/vendor/asio-sdk/** -text
 
 # 벤더링된 ADOFAI-IPC SDK 소스는 LF 그대로 (Windows 체크아웃에서도 source.json 해시와 맞도록)
 vendor/adofai-ipc/** text eol=lf
+
+# 생성된 라이선스 목록도 LF 그대로 (licenses:check가 LF로 만든 결과와 바이트째 비교)
+THIRD_PARTY_LICENSES.txt text eol=lf
