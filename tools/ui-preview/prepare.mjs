@@ -4,12 +4,15 @@ import path from 'node:path';
 const [repo, fixture, managed] = process.argv.slice(2);
 const target = path.join(fixture, 'Viewer');
 fs.mkdirSync(target);
-for (const dir of ['Viewer', 'App', 'Ipc']) {
+// What the viewer's pages use of the render code.
+const render = ['IRenderViewers.cs', 'RenderViewerPlacement.cs'];
+for (const dir of ['Viewer', 'App', 'Ipc', 'Render']) {
   const source = path.join(repo, 'mod', dir);
   for (const name of fs.readdirSync(source)) {
     if (!name.endsWith('.cs') || ['GameWebView.cs', 'NativeViewerPlatform.cs'].includes(name)) continue;
     if (dir === 'App' && !name.endsWith('Focus.cs')) continue;
     if (dir === 'Ipc' && name !== 'IElementNoteIpcEndpoint.cs') continue;
+    if (dir === 'Render' && !render.includes(name)) continue;
     const code = fs.readFileSync(path.join(source, name), 'utf8')
       .replace('WindowsElementNoteApp.ProcessName', '"element-note"');
     fs.writeFileSync(path.join(target, name), code.replace(/^namespace ([\w.]+);$/m, 'namespace $1\n{') + '\n}\n');
