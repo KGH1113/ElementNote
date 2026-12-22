@@ -25,7 +25,7 @@ internal sealed class ReplayRuntime : IDisposable
       _api,
       Renders,
       recordedCounts,
-      viewers.RenderPlacements,
+      viewers,
       () => viewers.AppConnected,
       logWarning
     );

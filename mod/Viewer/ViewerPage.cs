@@ -18,6 +18,11 @@ internal sealed class ViewerPage
   private Rect _placed;
   private IReadOnlyList<Rect> _sentCovers;
   private NativeViewerSurface _source;
+  private int _followedFrame;
+
+  // Its place in the last render, and the frame it was worked out in.
+  private RenderViewerPlacement _placement;
+  private int _placementFrame;
 
   // Element can discard a placed copy on profile change. Never keep it alive here.
   public readonly WeakReference Owner;
@@ -30,6 +35,7 @@ internal sealed class ViewerPage
 
   public bool Follow(string kind, Rect rect, bool shown, IReadOnlyList<Rect> covers)
   {
+    _followedFrame = Time.frameCount;
     bool switched = Kind != kind;
     if (switched)
     {
@@ -54,9 +60,11 @@ internal sealed class ViewerPage
   /// </summary>
   public RenderViewerPlacement RenderPlacement(int videoWidth, int videoHeight)
   {
+    _placement = null;
     if (!_shown || Kind == null || !(Size.x > 0))
       return null;
-    return RenderViewerPlacement.Create(
+    _placementFrame = Time.frameCount;
+    return _placement = RenderViewerPlacement.Create(
       Kind,
       _rect,
       _screenWidth,
@@ -67,6 +75,17 @@ internal sealed class ViewerPage
       videoWidth,
       videoHeight
     );
+  }
+
+  /// <summary>
+  /// Where Element shows this copy in the video <paramref name="placement"/> was made for. The
+  /// renderer moves the overlay into its video in the frame it asks for the placement, so
+  /// every place Element gives after that frame counts in the video's pixels.
+  /// </summary>
+  public bool TryGetVideoBounds(RenderViewerPlacement placement, out Rect bounds)
+  {
+    bounds = _rect;
+    return placement != null && ReferenceEquals(placement, _placement) && _shown && _followedFrame > _placementFrame;
   }
 
   public void Detach(GameWebView host)

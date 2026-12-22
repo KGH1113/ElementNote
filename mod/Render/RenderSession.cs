@@ -21,34 +21,40 @@ internal sealed class RenderSession : IRenderOverlay, IDisposable
   private readonly IReplayRenderTarget _target;
   private readonly IKeyViewerRenderApp _app;
   private readonly KeyViewerRenderSession _session;
-  private readonly Func<int, int, IReadOnlyList<RenderViewerPlacement>> _placements;
+  private readonly IRenderViewers _overlay;
   private readonly Func<bool> _appConnected;
   private readonly RecordedKeyCounts _recordedCounts;
   private readonly Action<string> _logWarning;
-  private IReadOnlyList<RenderViewerPlacement> _viewers;
+  private RenderViewerPlacement[] _viewers;
+
+  // The viewers still placed by the game view, waiting for their place in the video.
+  private bool[] _unsettled;
   private RenderFailure _startFailure;
   private System.Threading.Timer _lease;
   private bool _pending;
+
+  // The renderer draws the overlay into the video, so Element lays the viewers out there.
+  private bool _overlayInVideo;
   private long _ticks;
   private bool _disposed;
 
   /// <param name="target">TUFReplay's API, for the video's size and rate; its owner disposes it.</param>
   /// <param name="recordedCounts">The key counts of the run TUFReplay renders, if it saved them.</param>
-  /// <param name="placements">The key viewers to show in a video of the given size.</param>
+  /// <param name="overlay">The key viewers to show in the video.</param>
   /// <param name="appConnected">ElementNote is connected for the in-game viewers.</param>
   /// <param name="logWarning">Says why a render lacks the key viewers, after the render.</param>
   public RenderSession(
     IReplayRenderTarget target,
     IKeyViewerRenderApp app,
     RecordedKeyCounts recordedCounts,
-    Func<int, int, IReadOnlyList<RenderViewerPlacement>> placements,
+    IRenderViewers overlay,
     Func<bool> appConnected,
     Action<string> logWarning
   )
   {
     _target = target ?? throw new ArgumentNullException(nameof(target));
     _app = app ?? throw new ArgumentNullException(nameof(app));
-    _placements = placements ?? throw new ArgumentNullException(nameof(placements));
+    _overlay = overlay ?? throw new ArgumentNullException(nameof(overlay));
     _recordedCounts = recordedCounts;
     _appConnected = appConnected;
     _logWarning = logWarning ?? (_ => { });
@@ -65,7 +71,11 @@ internal sealed class RenderSession : IRenderOverlay, IDisposable
     _pending = true;
   }
 
-  public void Prepare() => StartIfPending();
+  public void Prepare()
+  {
+    _overlayInVideo = true;
+    StartIfPending();
+  }
 
   public void Clock(long ticks)
   {
@@ -79,8 +89,35 @@ internal sealed class RenderSession : IRenderOverlay, IDisposable
   public void BeforeCapture()
   {
     StartIfPending();
-    if (_session.Running)
-      _session.SendFrame(_ticks, BeginTimeout);
+    if (!_session.Running)
+      return;
+    PlaceInVideo();
+    _session.SendFrame(_ticks, BeginTimeout);
+  }
+
+  // The pages start before the overlay moves into the video, so a viewer's place there comes
+  // with a later frame. It is only needed at the end; without it the first placement stays.
+  private void PlaceInVideo()
+  {
+    if (!_overlayInVideo || _unsettled == null)
+      return;
+    bool waiting = false;
+    for (int i = 0; i < _viewers.Length; i++)
+    {
+      if (!_unsettled[i])
+        continue;
+      RenderViewerPlacement placed =
+        _overlay.VideoBounds(_viewers[i]) is Rect bounds ? _viewers[i].CenteredOn(bounds) : null;
+      if (placed == null)
+      {
+        waiting = true;
+        continue;
+      }
+      _viewers[i] = placed;
+      _unsettled[i] = false;
+    }
+    if (!waiting)
+      _unsettled = null;
   }
 
   // After the last frame of a completed render. Waits until ElementNote has drawn every frame.
@@ -122,7 +159,7 @@ internal sealed class RenderSession : IRenderOverlay, IDisposable
     int width = _target.RenderWidth;
     int height = _target.RenderHeight;
     IReadOnlyList<RenderViewerPlacement> placements =
-      width > 0 && height > 0 ? _placements(width, height) : Array.Empty<RenderViewerPlacement>();
+      width > 0 && height > 0 ? _overlay.Placements(width, height) : Array.Empty<RenderViewerPlacement>();
     if (placements.Count == 0)
       return;
     _startFailure = KeyViewerRenderPlan.Blocker(_target, _app.Available, _appConnected?.Invoke() == true);
@@ -145,7 +182,8 @@ internal sealed class RenderSession : IRenderOverlay, IDisposable
       _startFailure = _session.Failure;
       return;
     }
-    _viewers = placements;
+    _viewers = placements.ToArray();
+    _unsettled = Enumerable.Repeat(true, _viewers.Length).ToArray();
     // The game thread blocks while finish waits; the lease must not run out meanwhile.
     _lease = new System.Threading.Timer(_ => Pulse(), null, TimeSpan.Zero, LeaseTick);
   }
@@ -168,5 +206,7 @@ internal sealed class RenderSession : IRenderOverlay, IDisposable
     _lease = null;
     _session.Stop();
     _viewers = null;
+    _unsettled = null;
+    _overlayInVideo = false;
   }
 }

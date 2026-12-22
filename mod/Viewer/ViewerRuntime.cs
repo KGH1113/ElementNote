@@ -7,7 +7,7 @@ using UnityEngine;
 namespace ElementNoteMod.Viewer;
 
 /// <summary>One connection to ElementNote, with a separate page for each copy on the overlay.</summary>
-internal sealed class ViewerRuntime : IDisposable
+internal sealed class ViewerRuntime : IRenderViewers, IDisposable
 {
   private readonly string _path;
   private readonly Action _open;
@@ -91,8 +91,7 @@ internal sealed class ViewerRuntime : IDisposable
     }
   }
 
-  /// <summary>Each copy the player sees, placed in a video of the given size. Unity main thread.</summary>
-  public IReadOnlyList<RenderViewerPlacement> RenderPlacements(int videoWidth, int videoHeight)
+  public IReadOnlyList<RenderViewerPlacement> Placements(int videoWidth, int videoHeight)
   {
     var placements = new List<RenderViewerPlacement>(_pages.Count);
     foreach (ViewerPage page in _pages)
@@ -102,6 +101,14 @@ internal sealed class ViewerRuntime : IDisposable
         placements.Add(placement);
     }
     return placements;
+  }
+
+  public Rect? VideoBounds(RenderViewerPlacement placement)
+  {
+    foreach (ViewerPage page in _pages)
+      if (page.Owner.IsAlive && page.TryGetVideoBounds(placement, out Rect bounds))
+        return bounds;
+    return null;
   }
 
   // Called only when a placement, visibility, limb or cover list changed.
