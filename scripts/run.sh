@@ -19,8 +19,9 @@ ElementNote (app/)
   app-bundle          Build the macOS ElementNote.app (release), reused until its sources change
 
 ElementNoteMod (mod/)
-  mod-build           Build ElementNoteMod against Element's ElementKit (ELEMENT_REPO)
-  mod-test            Check key limiter commands, ownership and handoff without starting ADOFAI
+  mod-build           Build ElementNoteMod, its launcher and updater against Element's sources (ELEMENT_REPO)
+  mod-test            Check the mod's commands, profiles, renders and updates without starting ADOFAI
+  update-check [name] Start the mod through UMM without the game: updates, rollbacks and bad networks
   game-webview        Build the macOS in-game web layer (native/game-webview)
   native-webview-check  Run the standalone macOS web layer checks
   ui-check            Preview the viewer in Element's layout editor
@@ -45,9 +46,9 @@ shift || true
 case "$command_name" in
   app-*) exec "$SCRIPTS/app.sh" "$command_name" "$@" ;;
   mod-build)
-    # shellcheck source=lib/common.sh
-    source "$SCRIPTS/lib/common.sh"
-    exec dotnet build "$MOD/ElementNoteMod.csproj" --configuration Release --nologo "-p:ElementRepo=$(element_repo)" "$@"
+    # shellcheck source=lib/mod-layout.sh
+    source "$SCRIPTS/lib/mod-layout.sh"
+    build_mod "$BUILD/mod/ElementNoteMod" "$@"
     ;;
   mod-test)
     # shellcheck source=lib/common.sh
@@ -56,6 +57,7 @@ case "$command_name" in
     ;;
   game-webview) exec "$SCRIPTS/game-webview.sh" "$@" ;;
   native-webview-check) exec "$SCRIPTS/game-webview.sh" --check ;;
+  update-check) exec "$SCRIPTS/../tools/update-check/run.sh" "$@" ;;
   ui-check) exec bash "$SCRIPTS/../tools/ui-preview/run.sh" ;;
   package) exec "$SCRIPTS/package.sh" "$@" ;;
   release) exec "$SCRIPTS/release.sh" "$@" ;;

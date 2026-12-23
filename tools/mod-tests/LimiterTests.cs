@@ -120,5 +120,6 @@ internal static class LimiterTests
     RenderTests.Run();
     ReplayTests.Run();
     Console.WriteLine("RENDER_TESTS_OK placement, crop, replies, session, TUFReplay provider and element-note render");
+    UpdateTests.Run();
   }
 }

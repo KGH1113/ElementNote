@@ -40,11 +40,11 @@ internal sealed class ElementNoteAppLauncher
   }
 
   public static ElementNoteAppLauncher Create(
-    string modPath,
+    string versionFolder,
     Action<string> log,
     Action<string> logWarning,
     Action<string, Exception> logError
-  ) => new(ForCurrentPlatform(modPath), RunOnThread, log, logWarning, logError);
+  ) => new(ForCurrentPlatform(versionFolder), RunOnThread, log, logWarning, logError);
 
   /// <summary>Installs or updates the app unless it is running. Returns at once; the work runs on a worker thread.</summary>
   public void InstallIfClosed() => Start(open: false);
@@ -99,11 +99,11 @@ internal sealed class ElementNoteAppLauncher
     }
   }
 
-  private static IBundledElementNoteApp ForCurrentPlatform(string modPath) =>
+  private static IBundledElementNoteApp ForCurrentPlatform(string versionFolder) =>
     UnityEngine.Application.platform switch
     {
-      RuntimePlatform.OSXPlayer or RuntimePlatform.OSXEditor => new MacElementNoteApp(modPath),
-      RuntimePlatform.WindowsPlayer or RuntimePlatform.WindowsEditor => new WindowsElementNoteApp(modPath),
+      RuntimePlatform.OSXPlayer or RuntimePlatform.OSXEditor => new MacElementNoteApp(versionFolder),
+      RuntimePlatform.WindowsPlayer or RuntimePlatform.WindowsEditor => new WindowsElementNoteApp(versionFolder),
       _ => null,
     };
 

@@ -9,7 +9,7 @@ namespace ElementNoteMod.Viewer;
 /// <summary>One connection to ElementNote, with a separate page for each copy on the overlay.</summary>
 internal sealed class ViewerRuntime : IDisposable
 {
-  private readonly string _path;
+  private readonly string _versionFolder;
   private readonly Action _open;
   private readonly NativeViewerSession _session = new(NativeViewerPlatform.IsSupported);
   private readonly NativeViewerErrorLog _log;
@@ -34,9 +34,10 @@ internal sealed class ViewerRuntime : IDisposable
   // The pages stay loaded and placed while hidden, so they come back at once.
   private bool Hidden => _suspended || _rendering;
 
-  public ViewerRuntime(string path, Action open, Action<string, Exception> error, Action<string> warning)
+  /// <param name="versionFolder">Where this version keeps its web layer.</param>
+  public ViewerRuntime(string versionFolder, Action open, Action<string, Exception> error, Action<string> warning)
   {
-    _path = path;
+    _versionFolder = versionFolder;
     _open = open;
     Endpoint = new NativeViewerIpcEndpoint(_session);
     _log = new NativeViewerErrorLog(error, warning);
@@ -218,7 +219,7 @@ internal sealed class ViewerRuntime : IDisposable
     _sources = sources;
     if (changed || retry || _suspended)
     {
-      _host ??= NativeViewerPlatform.CreateHost(_path);
+      _host ??= NativeViewerPlatform.CreateHost(_versionFolder);
       Fit();
       foreach (ViewerPage page in _pages)
       {
