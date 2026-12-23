@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- What the launcher runs to find, check and unpack a newer release. The sources are Element's updater. -->
+  <Import Project="../Updates.props" />
+  <Import Project="$(ElementRepo)/Element.Updater/Updater.projitems" />
+
+  <PropertyGroup>
+    <AssemblyName>ElementNoteMod.Updater</AssemblyName>
+    <RootNamespace>Element.Updater</RootNamespace>
+  </PropertyGroup>
+</Project>

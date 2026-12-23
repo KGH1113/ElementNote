@@ -1,18 +1,22 @@
 #!/usr/bin/env node
-// Writes build/ElementNoteMod.update.json, the manifest Element reads from
-// https://github.com/KGH1113/ElementNote/releases/latest/download/ before it
-// downloads v<version>/<asset> (GitHubElementNoteModSource.cs in Element):
+// Writes build/ElementNoteMod.update.json, the manifest read from
+// https://github.com/KGH1113/ElementNote/releases/latest/download/ before
+// v<version>/<asset> is downloaded, by ElementNoteMod's own updater
+// (docs/auto-update.md) and by Element, which installs it for players without
+// it (GitHubElementNoteModSource.cs there):
 //   { "schemaVersion": 1, "version": "1.1.0", "elementKit": 1,
-//     "packages": { "macos":   { "asset": "ElementNoteMod-macos.zip", "bytes": 1, "sha256": "…", "unpackedBytes": 1 },
+//     "packages": { "macos":   { "asset": "ElementNoteMod-macos.zip", "bytes": 1, "sha256": "…",
+//                                "runtimePath": "ElementNoteMod/Runtime/versions/1.1.0", "unpackedBytes": 1 },
 //                   "windows": { "asset": "ElementNoteMod-windows.zip", … } } }
 // elementKit is the ElementKit version ElementNoteMod was built with, read
 // from the Element checkout the package was built against (ELEMENT_REPO,
-// default ../impl-resourcepack): an Element with an older ElementKit doesn't
-// install it, and a release without it is never installed. unpackedBytes lets
-// Element check the room it needs before it downloads.
-// Each package is first checked the way Element checks it before installing:
-// one ElementNoteMod/ folder UMM can load, at the shared version, within
-// Element's size limits.
+// default ../impl-resourcepack): beside an Element with an older ElementKit it
+// is neither installed nor updated to. runtimePath is the version folder the
+// updater takes, and tells Element that this release updates itself.
+// unpackedBytes lets Element check the room it needs before it downloads.
+// Each package is first checked the way both check it before they use it: one
+// ElementNoteMod/ folder UMM can load, a complete version folder at the shared
+// version, within their size limits.
 //   node scripts/release-assets.mjs [macos=<zip>] [windows=<zip>]
 // Without arguments it reads build/ElementNoteMod-<os>.zip (scripts/package.sh).
 import { execFileSync } from 'node:child_process';
@@ -24,17 +28,26 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MOD = 'ElementNoteMod';
 const MANIFEST = path.join(root, 'build', `${MOD}.update.json`);
-// Element's limits: GitHubElementNoteModSource and ModsFolderElementNoteMod.
+// The limits of Element (GitHubElementNoteModSource, ModsFolderElementNoteMod) and of the updater (UpdateManager).
 const MAXIMUM_PACKAGE_BYTES = 256 * 1024 * 1024;
 const MAXIMUM_UNPACKED_BYTES = 512 * 1024 * 1024;
-// What Element checks before it moves a package in, and what the mod loads.
-const COMMON_FILES = [
-  'Info.json',
+const LAUNCHER = `${MOD}.Launcher.dll`;
+const IPC_BUNDLE = [
   'AdofaiIpc.Contracts.dll',
   'AdofaiIpc.Loader.dll',
   'ipc/AdofaiIpc.Runtime.dll',
   'ipc/manifest.json',
 ];
+// At the root: what UMM and the launcher read, and the bundle ADOFAI-IPC finds
+// there. Element 2.0 refuses a package without that bundle at its root.
+const rootFiles = (version) => [
+  'Info.json',
+  'Runtime/state.json',
+  `Runtime/launchers/${version}/${LAUNCHER}`,
+  ...IPC_BUNDLE,
+];
+// In the version folder: what the updater checks and what the version runs from.
+const VERSION_FILES = ['Info.json', `${MOD}.dll`, LAUNCHER, `${MOD}.Updater.dll`, ...IPC_BUNDLE];
 const PLATFORM_FILES = {
   macos: ['native/libElementGameWebView.dylib', 'ElementNote/macos/ElementNote.app.zip'],
   windows: ['native/ElementGameWebView.dll', 'ElementNote/windows/element-note.exe'],
@@ -121,22 +134,42 @@ function packageEntry(platform, zip, version) {
   );
   if (outside) fail(`${asset} must hold one ${MOD}/ folder and nothing beside it; it has ${outside}.`);
   const entries = new Set(listing);
-  for (const file of [...COMMON_FILES, ...PLATFORM_FILES[platform]]) {
-    if (!entries.has(`${MOD}/${file}`)) fail(`${asset} is missing ${MOD}/${file}.`);
+  const versionFolder = `Runtime/versions/${version}`;
+  const required = [
+    ...rootFiles(version),
+    ...[...VERSION_FILES, ...PLATFORM_FILES[platform]].map((file) => `${versionFolder}/${file}`),
+  ];
+  for (const file of required) {
+    if (!entries.has(`${MOD}/${file}`)) fail(`${asset} is missing ${MOD}/${file}. Package ${version} again.`);
   }
+  // A version installed locally never updates itself; a release must.
+  if (entries.has(`${MOD}/${versionFolder}/.development`)) fail(`${asset} was packed from a local install.`);
 
-  let info;
-  try {
-    info = JSON.parse(unzip(['-p', zip, `${MOD}/Info.json`]).replace(/^﻿/, ''));
-  } catch {
-    info = null;
+  const readJson = (file) => {
+    let value;
+    try {
+      value = JSON.parse(unzip(['-p', zip, `${MOD}/${file}`]).replace(/^﻿/, ''));
+    } catch {
+      value = null;
+    }
+    if (typeof value !== 'object' || value === null) fail(`${asset} has an ${MOD}/${file} that is not valid JSON.`);
+    return value;
+  };
+  // UMM starts the launcher; the launcher starts this version.
+  const starts = {
+    'Info.json': `Runtime/launchers/${version}/${LAUNCHER}`,
+    [`${versionFolder}/Info.json`]: `${MOD}.dll`,
+  };
+  for (const [file, assembly] of Object.entries(starts)) {
+    const info = readJson(file);
+    if (info.Id !== MOD) fail(`${asset} is not ${MOD}: ${file} says Id ${info.Id}.`);
+    if (info.Version !== version) {
+      fail(`${asset} is ${MOD} ${info.Version}, but this release is ${version}. Package it again.`);
+    }
+    if (info.AssemblyName !== assembly) fail(`${asset}: ${file} starts ${info.AssemblyName}, not ${assembly}.`);
   }
-  if (typeof info !== 'object' || info === null) fail(`${asset} has an ${MOD}/Info.json that is not valid JSON.`);
-  if (info.Id !== MOD) fail(`${asset} is not ${MOD}: its Info.json says Id ${info.Id}.`);
-  if (info.Version !== version) fail(`${asset} is ${MOD} ${info.Version}, but this release is ${version}. Package it again.`);
-  if (!info.AssemblyName || !entries.has(`${MOD}/${info.AssemblyName}`)) {
-    fail(`${asset} lacks its assembly ${MOD}/${info.AssemblyName}.`);
-  }
+  const { Current: current } = readJson('Runtime/state.json');
+  if (current !== version) fail(`${asset}: Runtime/state.json starts ${current}, not ${version}.`);
 
   const unpacked = Number(/(\d+) bytes uncompressed/.exec(unzip(['-Zt', zip]))?.[1]);
   if (!Number.isFinite(unpacked) || unpacked > MAXIMUM_UNPACKED_BYTES) {
@@ -145,7 +178,7 @@ function packageEntry(platform, zip, version) {
 
   const digest = sha256(zip);
   if (!SHA256.test(digest)) fail(`Could not hash ${asset}.`);
-  return { asset, bytes, sha256: digest, unpackedBytes: unpacked };
+  return { asset, bytes, sha256: digest, runtimePath: `${MOD}/${versionFolder}`, unpackedBytes: unpacked };
 }
 
 const zips = {

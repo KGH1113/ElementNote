@@ -16,14 +16,14 @@ internal sealed class WindowsElementNoteApp : BundledElementNoteApp
   internal const string ProcessName = "element-note";
   private const string ExecutableName = ProcessName + ".exe";
 
-  public WindowsElementNoteApp(string modPath)
-    : this(modPath, Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)) { }
+  public WindowsElementNoteApp(string versionFolder)
+    : this(versionFolder, Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)) { }
 
   // The app stays where Element installed it: Windows Firewall remembers it by
   // its path, and the Start Menu shortcut already points there.
-  private WindowsElementNoteApp(string modPath, string localData)
+  private WindowsElementNoteApp(string versionFolder, string localData)
     : base(
-      Path.Combine(modPath, "ElementNote", "windows", ExecutableName),
+      Path.Combine(versionFolder, "ElementNote", "windows", ExecutableName),
       Path.Combine(localData, "io.github.kgh1113.element", AppName),
       Path.Combine(localData, MacElementNoteApp.StateFolderName)
     ) { }

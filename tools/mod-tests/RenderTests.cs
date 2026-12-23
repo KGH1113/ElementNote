@@ -20,6 +20,8 @@ internal static class RenderTests
   internal static void Run()
   {
     PlacesViewersInTheVideo();
+    TakesElementsPlaceInTheVideo();
+    FollowsTheOverlayIntoTheVideo();
     KeepsViewersInsideTheVideo();
     CropsThePagePadding();
     MapsAFrameTexelForPixel();
@@ -59,6 +61,103 @@ internal static class RenderTests
       RenderViewerPlacement.Create("hand", new Rect(0, 0, 0, 100), 960, 540, 2, 120, 70, 1920, 1080) == null,
       "A viewer without a size has no placement."
     );
+  }
+
+  // A viewer in the bottom left corner of a 16:9 game, in a 21:9 video.
+  private static void TakesElementsPlaceInTheVideo()
+  {
+    const int width = 2560;
+    const int height = 1080;
+    float k = RenderViewerPlacement.VideoScale(1920, 1080, width, height);
+    RenderViewerPlacement placement = RenderViewerPlacement.Create(
+      "hand",
+      new Rect(0, 1080 - 270, 430, 270),
+      1920,
+      1080,
+      1,
+      430,
+      270,
+      width,
+      height
+    );
+    Rect guessed = placement.Place(430, 270);
+    Check((guessed.y + guessed.height) * height > height + 10, "By its center alone the viewer leaves the video.");
+    var corner = new Rect(0, height - 270 * k, 430 * k, 270 * k);
+    RenderViewerPlacement placed = placement.CenteredOn(corner);
+    Rect shown = placed.Place(430, 270);
+    Near(0, shown.x * width, "It sits in the corner of the video, as Element lays it out.", 1);
+    Near(height, (shown.y + shown.height) * height, "Down to the bottom edge.", 1);
+    Near(placement.Scale, placed.Scale, "Its page is already drawn at the scale.");
+    Check(placed.CenteredOn(corner) != null, "Placing it again works the same.");
+    Check(placement.CenteredOn(new Rect(0, 810, 430, 270)) == null, "The game view's pixels are not the video's.");
+    Check(placement.CenteredOn(default) == null, "Nor is a viewer without a size.");
+    Check(placement.CenteredOn(new Rect(float.NaN, 0, 430 * k, 270 * k)) == null, "Nor one without a place.");
+  }
+
+  private static void FollowsTheOverlayIntoTheVideo()
+  {
+    float k = RenderViewerPlacement.VideoScale(1920, 1080, 1440, 1080);
+    var corner = new Rect(0, 1080 - 270 * k, 430 * k, 270 * k);
+    int asked = 0;
+    RectInt followed = Target(prepare: true, corner, count => asked = count);
+    Check(Math.Abs(followed.x) <= 1, "The viewer keeps its corner in a narrower video: " + followed);
+    Check(Math.Abs(followed.y + followed.height - 1080) <= 1, "On both edges: " + followed);
+    Check(asked == 2, "Once it has its place it is not asked for again: " + asked);
+    RectInt guessed = Target(prepare: true, null, _ => { });
+    Check(guessed.x < -20 && guessed.width == followed.width, "Without a place in the video it stays where it was: " + guessed);
+    RectInt hidden = Target(prepare: false, corner, count => asked = count);
+    Check(hidden.Equals(guessed) && asked == 0, "A video without the overlay has no place to take: " + hidden);
+  }
+
+  // ElementNote drawing one 430x270 page without padding into frames of the given size.
+  private static object AnswerHandPage(string name, int width, int height)
+  {
+    var viewport = new { width = 430, height = 270, padding = 0 };
+    return name switch
+    {
+      KeyViewerRenderSession.BeginCommand => new
+      {
+        ok = true,
+        result = new { surfaces = new[] { new { viewerKind = "hand", width, height, viewport } } },
+      },
+      KeyViewerRenderSession.FinishCommand => new
+      {
+        ok = true,
+        result = new { videos = new[] { new { viewerKind = "hand", path = "/v/hand.mov", width, height, frames = 4 } } },
+      },
+      _ => null,
+    };
+  }
+
+  // A 1440x1080 render of a 1920x1080 game with a viewer in the bottom left corner. Element's
+  // place for it arrives with the second of four frames. Answers where its video goes.
+  private static RectInt Target(bool prepare, Rect? video, Action<int> asked)
+  {
+    var channel = new FakeChannel { Answer = (name, _) => AnswerHandPage(name, 372, 234) };
+    var viewers = new FakeViewers { Screen = new Rect(0, 1080 - 270, 430, 270) };
+    using var session = new RenderSession(
+      new FakeTarget { RenderWidth = 1440 },
+      channel,
+      new RecordedKeyCounts(),
+      viewers,
+      () => true,
+      null
+    );
+    session.Begin();
+    if (prepare)
+      session.Prepare();
+    for (int frame = 0; frame < 4; frame++)
+    {
+      session.Clock(frame * 166_667L);
+      if (frame == 1)
+        viewers.Video = video;
+      session.BeforeCapture();
+    }
+    asked(viewers.Asked);
+    var targets = new List<RectInt>();
+    session.AddVideos((_, _, target) => targets.Add(target));
+    session.End();
+    return targets.Single();
   }
 
   private static void KeepsViewersInsideTheVideo()

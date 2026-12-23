@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <AssemblyMetadata Include="GameManaged" Value="$(AdofaiManaged)" />
+    <AssemblyMetadata Include="Repository" Value="$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../..'))" />
     <ProjectReference Include="../../mod/ElementNoteMod.csproj" />
     <Reference Include="AdofaiIpc.Contracts" HintPath="../../vendor/adofai-ipc-runtime/AdofaiIpc.Contracts.dll" />
     <Reference Include="AdofaiIpc.Runtime" HintPath="../../vendor/adofai-ipc-runtime/ipc/AdofaiIpc.Runtime.dll" />
@@ -15,5 +16,6 @@
     <Reference Include="UnityEngine.UIModule" HintPath="$(AdofaiManaged)/UnityEngine.UIModule.dll" />
     <Reference Include="SkyHook.Unity" HintPath="$(AdofaiManaged)/SkyHook.Unity.dll" />
     <Reference Include="Newtonsoft.Json" HintPath="$(AdofaiManaged)/Newtonsoft.Json.dll" />
+    <Reference Include="UnityModManager" HintPath="$(UnityModManagerDll)" />
   </ItemGroup>
 </Project>

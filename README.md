@@ -6,7 +6,7 @@
 
 1. [최신 릴리스](https://github.com/KGH1113/ElementNote/releases/latest)에서 `ElementNoteMod-macos.zip` 또는 `ElementNoteMod-windows.zip`을 받습니다.
 2. 압축을 풀어 나온 `ElementNoteMod` 폴더를 얼불춤의 `Mods` 폴더에 넣습니다.
-3. 게임을 켭니다.
+3. 게임을 켭니다. 새 버전은 게임을 켤 때 알아서 받습니다.
 
 [UnityModManager](https://github.com/newman55/unity-mod-manager) 0.27 이상이 필요합니다. macOS 11, Windows 10 이상에서 동작하며, Windows에는 WebView2 런타임이 있어야 합니다(Windows 11은 기본으로 들어 있음).
 

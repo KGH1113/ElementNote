@@ -17,12 +17,14 @@ flowchart LR
   app["ElementNote<br>app/"] <-->|"ADOFAI-IPC · element-note"| mod["ElementNoteMod<br>mod/"]
   mod -->|ElementKit| element["Element"]
   mod --> web["게임 안 웹 레이어<br>native/game-webview"]
+  updates["런처 · 업데이터<br>updates/"] -->|시작 · 업데이트| mod
 ```
 
 | 폴더 | 내용 |
 | --- | --- |
 | `app/` | ElementNote 데스크톱 앱 (Tauri, React) |
 | `mod/` | ElementNoteMod: 앱 설치·실행, IPC, 게임 안 키뷰어 |
+| `updates/` | ElementNoteMod를 시작하고 [업데이트하는](auto-update.md) 런처와 업데이터. 소스는 Element와 함께 씁니다 |
 | `native/game-webview/` | 게임 창 안에 키뷰어 페이지를 그리는 네이티브 레이어 (macOS, Windows) |
 | `scripts/` | 빌드·검사·패키징 (`./scripts/run.sh`) |
 

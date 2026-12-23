@@ -14,6 +14,7 @@ namespace ElementNoteMod
     internal static ViewerRuntime Viewers { get; private set; }
     public static readonly Dictionary<string, Rect> Pages = new Dictionary<string, Rect>();
     public static int Calls;
+    public static int Loads;
     public static int Cuts;
 
     public static void Connect()
@@ -48,15 +49,23 @@ namespace ElementNoteMod.Viewer
 
   internal sealed class GameWebView
   {
+    // A hidden page keeps its place, as a real web view does.
+    private readonly Dictionary<string, Rect> _placed = new Dictionary<string, Rect>();
     public ulong GeometryRevision => 1;
     public void Fit(int width, int height) { }
     public NativeViewerStatus Check(NativeViewerErrorLog log) => NativeViewerStatus.Attached;
-    public void Load(string id, NativeViewerSurface page) => Main.Calls++;
+    public void Load(string id, NativeViewerSurface page)
+    {
+      Main.Calls++;
+      Main.Loads++;
+    }
+
     public void Remove(string id) => Main.Pages.Remove(id);
     public void Show(string id, bool visible)
     {
       Main.Calls++;
       if (!visible) Main.Pages.Remove(id);
+      else if (_placed.TryGetValue(id, out Rect rect)) Main.Pages[id] = rect;
     }
 
     public Vector2 Size(string id, NativeViewerSurface page) => new Vector2(page.Width / 2, page.Height / 2);
@@ -69,7 +78,7 @@ namespace ElementNoteMod.Viewer
     public void Place(string id, Rect rect, int width, int height, float naturalWidth)
     {
       Main.Calls++;
-      Main.Pages[id] = rect;
+      Main.Pages[id] = _placed[id] = rect;
     }
 
     public void Cover(string id, IReadOnlyList<Rect> covers, int width, int height)
