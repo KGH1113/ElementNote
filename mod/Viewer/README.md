@@ -38,6 +38,10 @@ limb. ElementKit supplies screen bounds, visibility and cutouts. The mod
 sends placement changes on the main thread and checks for content size
 changes ten times a second.
 
+A page loads as soon as ElementNote is connected and Element has placed the copy,
+which it does right after the mods loaded. It waits hidden until a play or the
+layout editor shows it, so starting a play loads nothing.
+
 ## Replay renders
 
 ElementNoteMod registers `ElementNote.Render` with TUFReplay's ReplayApi

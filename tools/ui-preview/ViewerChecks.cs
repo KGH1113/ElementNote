@@ -38,9 +38,62 @@ namespace Element.Editor
       _output = Environment.GetEnvironmentVariable("VIEWER_OUT");
       _fonts = Path.Combine(_output, "Fonts");
       Directory.CreateDirectory(_fonts);
+      CheckViewerPreload();
       RenderViewerLayout(Screen.width, Screen.height, SystemLanguage.Korean, "viewer-ko");
       RenderViewerLayout(Screen.width, Screen.height, SystemLanguage.English, "viewer-en");
       Debug.Log("VIEWER_PREVIEW_OK " + _checks);
+    }
+
+    // ElementNoteMod loads after Element. Its page loads while the overlay is
+    // still hidden, so the first play only shows it, and the ones after too.
+    private static void CheckViewerPreload()
+    {
+      TMP_FontAsset font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Font/MAPLESTORY_OTF_BOLD SDF.asset");
+      PreviewModAssemblies mods = new PreviewModAssemblies();
+      List<string> warnings = new List<string>();
+      var host = new OverlayCanvasHost { ModElements = new ModElements(mods, warnings.Add) };
+      host.SetFonts(new OverlayFonts(font, font.material, null, null));
+      host.ConfigureLayouts(new List<OverlayLayoutSettings>
+      {
+        new OverlayLayoutSettings
+        {
+          Id = OverlayElementIds.New(OverlayElementIds.ModPrefix),
+          TemplateId = "ElementNoteMod/viewer",
+          Customized = true,
+          Scale = 1,
+          LayoutVersion = 1,
+          Anchor = Anchor9.BottomLeft,
+          OffsetX = 30,
+          OffsetY = 30,
+          Mod = new OverlayModSettings { Data = "{\"Limb\":0}" },
+        },
+      });
+      var covers = new KeyViewerCovers(host);
+      Action frame = () =>
+      {
+        host.TickHidden();
+        covers.Tick();
+        Preview.Tick();
+      };
+      Preview.Connect();
+      int loads = Preview.Loads;
+      frame();
+      Assert(Preview.Loads == loads, "Nothing loads before ElementNoteMod is there");
+      mods.Add(new ModAssembly("ElementNoteMod", typeof(ElementNoteMod.Viewer.ViewerElement).Assembly, () => true));
+      frame();
+      Assert(Preview.Loads == loads + 1 && Preview.Pages.Count == 0 && !host.Root.activeSelf,
+        "The page loads before the first play, hidden: " + (Preview.Loads - loads) + " " + string.Join(" | ", warnings));
+      for (int play = 1; play <= 2; play++)
+      {
+        host.SetVisible(true);
+        covers.Tick();
+        Assert(Preview.Loads == loads + 1 && Preview.Pages.Count == 1, "Play " + play + " only shows it");
+        Assert(Preview.Pages.Single().Value.Equals(host.LayoutTargets.Single().Bounds), "where the element is");
+        host.SetVisible(false);
+        Assert(Preview.Pages.Count == 0, "and its end only hides it");
+      }
+      Preview.Close();
+      Object.DestroyImmediate(host.Root);
     }
 
     private static void RenderViewerLayout(int width, int height, SystemLanguage language, string name)
