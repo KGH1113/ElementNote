@@ -1,10 +1,12 @@
 using System;
+using System.IO;
 using ElementNoteMod.App;
 using ElementNoteMod.Ipc;
 using ElementNoteMod.Limiter;
 using ElementNoteMod.Profiles;
 using ElementNoteMod.Replay;
 using ElementNoteMod.Settings;
+using ElementNoteMod.Updates;
 using ElementNoteMod.Viewer;
 using UnityModManagerNet;
 
@@ -20,7 +22,12 @@ namespace ElementNoteMod;
 public static class Main
 {
   private static UnityModManager.ModEntry _mod;
+
+  // This version's folder (Runtime/versions/<v>): its web layer, the ElementNote
+  // it ships and the IPC bundle. What belongs to the player stays at the mod root.
+  private static string _versionFolder;
   private static ElementNoteModSettings _settings;
+  private static ModUpdates _updates;
   private static ElementNoteAppLauncher _launcher;
   private static ElementNoteAppSync _app;
   private static ElementNoteIpcChannel _ipc;
@@ -33,8 +40,13 @@ public static class Main
   public static bool Load(UnityModManager.ModEntry mod)
   {
     _mod = mod;
+    ModEntryAssembly.Use(mod, typeof(Main).Assembly, LogWarning);
+    // UMM loads a mod that has no launcher from its root.
+    string location = typeof(Main).Assembly.Location;
+    _versionFolder = string.IsNullOrEmpty(location) ? mod.Path : Path.GetDirectoryName(location);
     _settings = UnityModManager.ModSettings.Load<ElementNoteModSettings>(mod);
-    _launcher = ElementNoteAppLauncher.Create(mod.Path, Log, LogWarning, LogError);
+    _updates = new ModUpdates(mod.Path, LogError);
+    _launcher = ElementNoteAppLauncher.Create(_versionFolder, Log, LogWarning, LogError);
     mod.OnToggle = Toggle;
     mod.OnUpdate = (_, _) =>
     {
@@ -45,7 +57,7 @@ public static class Main
     };
     mod.OnGUI = _ =>
     {
-      if (SettingsView.Draw(_settings, _waitsForElement))
+      if (SettingsView.Draw(_settings, _updates, _waitsForElement))
         _app?.Apply(_settings.AutoOpenCloseApp);
     };
     mod.OnSaveGUI = entry => _settings.Save(entry);
@@ -80,7 +92,8 @@ public static class Main
     }
     try
     {
-      Viewers = new ViewerRuntime(mod.Path, _launcher.OpenIfClosed, LogError, LogWarning);
+      BundledIpcFiles.PublishToModRoot(_versionFolder, mod.Path, LogWarning);
+      Viewers = new ViewerRuntime(_versionFolder, _launcher.OpenIfClosed, LogError, LogWarning);
       _limiter = new KeyLimiterRuntime(LogError);
       _replay = new ReplayRuntime(Viewers, Log, LogWarning);
       UnityModManager.ModEntry element = UnityModManager.FindMod("Element");

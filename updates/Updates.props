@@ -1,0 +1,32 @@
+<Project>
+  <!-- What ElementNoteMod.Launcher and ElementNoteMod.Updater have in common. Both
+       must start without Element, so neither references ElementKit. -->
+  <PropertyGroup>
+    <ElementRepo Condition="'$(ElementRepo)' == ''">$(MSBuildThisFileDirectory)../../impl-resourcepack</ElementRepo>
+    <StagedModDir Condition="'$(StagedModDir)' == ''">$(MSBuildThisFileDirectory)../build/mod/ElementNoteMod/</StagedModDir>
+  </PropertyGroup>
+  <Import Project="$(ElementRepo)/Element/Directory.Build.props" Condition="'$(UnityModManagerDll)' == ''" />
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Always the same: a version is told by the folder it is in, not by its assemblies. -->
+    <Version>1.0.0</Version>
+    <Company>impl</Company>
+    <Product>ElementNoteMod</Product>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ElementNoteMod.Tests" />
+    <Compile Include="$(MSBuildThisFileDirectory)ModIdentity.cs" Link="Updates/ModIdentity.cs" />
+    <Reference Include="UnityModManager" HintPath="$(UnityModManagerDll)" Private="false" />
+    <Reference Include="Newtonsoft.Json" HintPath="$(AdofaiManaged)/Newtonsoft.Json.dll" Private="false" />
+  </ItemGroup>
+
+  <Target Name="StageMod" AfterTargets="Build">
+    <Copy SourceFiles="$(OutDir)$(AssemblyName).dll" DestinationFolder="$(StagedModDir)" />
+  </Target>
+</Project>

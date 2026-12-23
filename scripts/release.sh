@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# release.sh [--yes]: publishes main as the GitHub release Element installs
-# ElementNoteMod from (docs/releasing.md). dev → pull request (CI) → main → CD
+# release.sh [--yes]: publishes main as the GitHub release ElementNoteMod updates
+# itself from and Element installs it from (docs/releasing.md). dev → pull request (CI) → main → CD
 # builds ElementNote for macOS and Windows and the Windows in-game web layer →
 # this script, on a Mac with the game: builds ElementNoteMod around those
 # builds, packages both OSes, writes ElementNoteMod.update.json, uploads a
@@ -78,19 +78,20 @@ preflight() {
   # Both packages always carry ElementNote; this shortcut would ship less.
   [ "${ELEMENTNOTE_SKIP_APP:-0}" != 1 ] || fail "Unset ELEMENTNOTE_SKIP_APP for a release."
 
-  # Check the same shared files the mod compiles, without blocking a release
-  # because of an unrelated local edit elsewhere in the game's adapters.
+  # Check the same shared files the mod, its launcher and its updater compile,
+  # without blocking a release because of an unrelated local edit elsewhere.
   element="$(element_repo)"
   require_dir "$element/ElementKit"
   local game=Element/Infrastructure/Game source
   local inputs=(ElementKit Element/Directory.Build.props vendor/elementui scripts/SettingsGenerator
-    Element/Configuration "$game/KeyLimiter.projitems")
+    Element/Configuration Element.Launcher Element.Updater "$game/KeyLimiter.projitems")
+  require_file "$element/Element.Launcher/Launcher.projitems"
   require_file "$element/$game/KeyLimiter.projitems"
   while IFS= read -r source; do
     inputs+=("$game/$source")
   done < <(sed -n 's/.*MSBuildThisFileDirectory)\([^"]*\)".*/\1/p' "$element/$game/KeyLimiter.projitems")
   [ -z "$(git -C "$element" status --porcelain -- "${inputs[@]}")" ] ||
-    fail "ElementKit, ElementUI or the shared key limiter has uncommitted changes ($element). Commit or stash them there, then release again."
+    fail "ElementKit, ElementUI, the shared key limiter or the shared updater has uncommitted changes ($element). Commit or stash them there, then release again."
   printf 'Releasing %s from %s, built against Element %s at %s\n' "$tag" "$(git rev-parse --short HEAD)" \
     "$(git -C "$element" rev-parse --abbrev-ref HEAD)" "$(git -C "$element" rev-parse --short HEAD)"
 }
@@ -217,14 +218,14 @@ publish() {
   printf 'Published %s\n' "$tag"
 
   if [ "${channel[0]}" = --prerelease ]; then
-    printf 'Element installs only the latest full release; testers install a prerelease by hand.\n'
+    printf 'Players get only the latest full release; testers install a prerelease by hand.\n'
     return 0
   fi
   # The URL Element reads; GitHub can take a moment to point it at the new release.
   latest="https://github.com/$RELEASE_REPOSITORY/releases/latest/download/$(basename "$MANIFEST")"
   for _ in 1 2 3 4 5 6 7 8 9 10; do
     if curl -fsSL "$latest" 2>/dev/null | cmp -s - "$MANIFEST"; then
-      printf 'Element now installs ElementNoteMod %s: %s\n' "$version" "$latest"
+      printf 'Players now get ElementNoteMod %s: %s\n' "$version" "$latest"
       return 0
     fi
     sleep 3

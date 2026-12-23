@@ -20,15 +20,15 @@ internal sealed class MacElementNoteApp : BundledElementNoteApp
   private static readonly TimeSpan QuickTimeout = TimeSpan.FromSeconds(10);
   private static readonly TimeSpan UnpackTimeout = TimeSpan.FromSeconds(60);
 
-  public MacElementNoteApp(string modPath)
-    : this(modPath, Environment.GetEnvironmentVariable("HOME") ?? "") { }
+  public MacElementNoteApp(string versionFolder)
+    : this(versionFolder, Environment.GetEnvironmentVariable("HOME") ?? "") { }
 
   // The app stays where Element installed it, so players who move over keep
   // its Launchpad entry and the permissions macOS granted it. Element 1.0.0
   // kept a copy in its own support folder; that one goes once this is installed.
-  private MacElementNoteApp(string modPath, string home)
+  private MacElementNoteApp(string versionFolder, string home)
     : base(
-      Path.Combine(modPath, "ElementNote", "macos", AppName + ".zip"),
+      Path.Combine(versionFolder, "ElementNote", "macos", AppName + ".zip"),
       Path.Combine(home, "Applications", AppName),
       Path.Combine(home, "Library", "Application Support", StateFolderName),
       Path.Combine(home, "Library", "Application Support", "io.github.kgh1113.element", AppName)

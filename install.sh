@@ -17,11 +17,17 @@ fi
 
 ELEMENTNOTE_PACKAGE_PLATFORMS=macos "$here/scripts/package.sh"
 
-for file in ElementNoteMod.dll Info.json ipc/manifest.json; do
+version="$(node "$here/scripts/mod-info.mjs" version)"
+for file in Info.json ipc/manifest.json Runtime/state.json "Runtime/launchers/$version/ElementNoteMod.Launcher.dll" \
+  "Runtime/versions/$version/ElementNoteMod.dll"; do
   [ -f "$staged/$file" ] || { echo "The staged mod is missing $file" >&2; exit 1; }
 done
 mkdir -p "$destination"
-# Settings.xml and Profiles stay: they are the player's.
-rsync -a --delete --exclude Settings.xml --exclude Profiles "$staged/" "$destination/"
-rm -f "$destination/ElementKit.dll" "$destination/ElementUI.Core.dll"
-echo "Installed ElementNoteMod at $destination"
+# The player's own files stay. Other versions go: a local install starts over.
+rsync -a --delete --exclude /Settings.xml --exclude /UpdateSettings.json --exclude /Profiles "$staged/" "$destination/"
+# A local build never replaces itself with a release. ELEMENTNOTE_INSTALL_UPDATABLE=1
+# tries the updater on this install (docs/auto-update.md).
+if [ "${ELEMENTNOTE_INSTALL_UPDATABLE:-0}" != 1 ]; then
+  : >"$destination/Runtime/versions/$version/.development"
+fi
+echo "Installed ElementNoteMod $version at $destination"

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- What UMM starts: picks the version to run and updates it. The sources are Element's launcher. -->
+  <Import Project="../Updates.props" />
+  <Import Project="$(ElementRepo)/Element.Launcher/Launcher.projitems" />
+
+  <PropertyGroup>
+    <AssemblyName>ElementNoteMod.Launcher</AssemblyName>
+    <RootNamespace>Element.Launcher</RootNamespace>
+  </PropertyGroup>
+</Project>

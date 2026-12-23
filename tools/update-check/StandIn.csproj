@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="$(ElementRepo)/Element/Directory.Build.props" />
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <!-- The launcher and the updater take a version folder only with this name in it. -->
+    <AssemblyName>ElementNoteMod</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <BaseIntermediateOutputPath>obj/stand-in/</BaseIntermediateOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="StandIn.cs" />
+    <Compile Include="../../mod/Updates/ModEntryAssembly.cs" />
+    <Compile Include="../../mod/Ipc/BundledIpcFiles.cs" />
+    <Compile Include="$(ElementRepo)/Element.Updater/Shared/AtomicFile.cs" />
+    <Reference Include="UnityModManager" HintPath="$(UnityModManagerDll)" Private="false" />
+  </ItemGroup>
+</Project>

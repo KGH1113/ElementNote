@@ -14,14 +14,14 @@ internal static class NativeViewerPlatform
     UnityEngine.Application.platform == RuntimePlatform.OSXPlayer
     || UnityEngine.Application.platform == RuntimePlatform.WindowsPlayer;
 
-  public static GameWebView CreateHost(string modPath) =>
+  public static GameWebView CreateHost(string versionFolder) =>
     UnityEngine.Application.platform switch
     {
       RuntimePlatform.OSXPlayer or RuntimePlatform.OSXEditor => new GameWebView(
-        MacNativeLibrary.Load(Path.Combine(modPath, "native", MacLibrary))
+        MacNativeLibrary.Load(Path.Combine(versionFolder, "native", MacLibrary))
       ),
       RuntimePlatform.WindowsPlayer or RuntimePlatform.WindowsEditor => new GameWebView(
-        WindowsNativeLibrary.Load(Path.Combine(modPath, "native", WindowsLibrary))
+        WindowsNativeLibrary.Load(Path.Combine(versionFolder, "native", WindowsLibrary))
       ),
       _ => throw new NativeViewerHostException(
         NativeViewerStatus.UnsupportedPlatform,

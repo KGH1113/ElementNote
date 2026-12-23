@@ -67,7 +67,7 @@ ensure_mac_app() {
   printf '%s\n' "$stamp" >"$MAC_APP_STAMP"
 }
 
-# stage_mac_app <mod folder>: ditto keeps the executable bit and code signature
+# stage_mac_app <folder>: ditto keeps the executable bit and code signature
 # through the zip; the mod unpacks it with ditto as well. An unchanged app keeps
 # its old zip, so the mod does not install it again.
 stage_mac_app() {
@@ -85,7 +85,7 @@ stage_mac_app() {
   fi
 }
 
-# stage_windows_app <mod folder>: the portable archive holds one folder with
+# stage_windows_app <folder>: the portable archive holds one folder with
 # element-note.exe and its notices.
 stage_windows_app() {
   local destination="$1/ElementNote/windows" archive unpacked folder
