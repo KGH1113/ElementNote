@@ -176,11 +176,7 @@ internal static class ReplayTests
       var hidden = new List<bool>();
       var recorded = new RecordedKeyCounts();
       var target = new FakeTarget();
-      var viewers = new[]
-      {
-        RenderViewerPlacement.Create("hand", new Rect(100, 700, 430, 270), 1920, 1080, 1, 430, 270, 1920, 1080),
-      };
-      using var session = new RenderSession(target, renders, recorded, (_, _) => viewers, () => true, null);
+      using var session = new RenderSession(target, renders, recorded, new FakeViewers(), () => true, null);
       var provider = new ReplayRenderProvider(session, counters, recorded, hidden.Add);
 
       KeyCountRunState state = provider.CaptureRunState().Result;

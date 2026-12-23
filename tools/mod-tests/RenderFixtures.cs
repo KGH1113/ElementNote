@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using ElementNoteMod.Render;
 using Newtonsoft.Json.Linq;
+using UnityEngine;
 
 namespace ElementNoteMod.Tests;
 
@@ -82,6 +83,40 @@ internal static class RenderFixtures
     public int RenderFps => Fps;
     public bool RenderTakesOverlayVideos => TakesVideos;
     public string RenderFfmpegPath => Ffmpeg;
+  }
+
+  // One viewer the game shows at Screen; Video is where Element lays it out once the overlay is in the video.
+  internal sealed class FakeViewers : IRenderViewers
+  {
+    private RenderViewerPlacement _placed;
+
+    public Rect Screen { get; set; } = new(100, 700, 430, 270);
+    public int ScreenWidth { get; set; } = 1920;
+    public int ScreenHeight { get; set; } = 1080;
+    public Rect? Video { get; set; }
+    public int Asked { get; private set; }
+
+    public IReadOnlyList<RenderViewerPlacement> Placements(int videoWidth, int videoHeight)
+    {
+      _placed = RenderViewerPlacement.Create(
+        "hand",
+        Screen,
+        ScreenWidth,
+        ScreenHeight,
+        Screen.width / 430,
+        430,
+        270,
+        videoWidth,
+        videoHeight
+      );
+      return new[] { _placed };
+    }
+
+    public Rect? VideoBounds(RenderViewerPlacement placement)
+    {
+      Asked++;
+      return ReferenceEquals(placement, _placed) ? Video : null;
+    }
   }
 
   // Answers each command from another thread, like ElementNote's reply command.

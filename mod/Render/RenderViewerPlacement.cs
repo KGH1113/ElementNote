@@ -4,17 +4,23 @@ using UnityEngine;
 namespace ElementNoteMod.Render;
 
 /// <summary>
-/// Where a key viewer goes in a rendered video. The viewer keeps its center as a
-/// fraction of the frame, and its size scales with the frame's size relative to
-/// the game view.
+/// Where a key viewer goes in a rendered video. Its size scales with the frame's
+/// size relative to the game view. Its center is the one Element lays out in the
+/// video (<see cref="CenteredOn"/>); until that is known, the same fraction of the
+/// frame as in the game view.
 /// </summary>
 internal sealed class RenderViewerPlacement
 {
   // Like Element's layout: at least this much of a viewer stays inside the frame.
   private const float MinimumVisibleFraction = .1f;
 
+  // How far Element's size in the video may be from this one's before it counts as
+  // something else than this viewer in this video.
+  private const float SizeTolerance = .02f;
+
   private readonly float _centerX;
   private readonly float _centerY;
+  private readonly float _width;
 
   private RenderViewerPlacement(
     string viewerKind,
@@ -23,6 +29,7 @@ internal sealed class RenderViewerPlacement
     float viewportHeight,
     float centerX,
     float centerY,
+    float width,
     int videoWidth,
     int videoHeight
   )
@@ -33,6 +40,7 @@ internal sealed class RenderViewerPlacement
     ViewportHeight = viewportHeight;
     _centerX = centerX;
     _centerY = centerY;
+    _width = width;
     VideoWidth = videoWidth;
     VideoHeight = videoHeight;
   }
@@ -74,16 +82,42 @@ internal sealed class RenderViewerPlacement
       || !Positive(viewportHeight)
     )
       return null;
-    float scale = VideoScale(screenWidth, screenHeight, videoWidth, videoHeight) * screenPixelsPerCssPixel;
+    float videoScale = VideoScale(screenWidth, screenHeight, videoWidth, videoHeight);
     return new RenderViewerPlacement(
       viewerKind,
-      scale,
+      videoScale * screenPixelsPerCssPixel,
       viewportWidth,
       viewportHeight,
       (screenBounds.x + screenBounds.width * .5f) / screenWidth,
       (screenBounds.y + screenBounds.height * .5f) / screenHeight,
+      screenBounds.width * videoScale,
       videoWidth,
       videoHeight
+    );
+  }
+
+  /// <summary>
+  /// This viewer where Element lays it out in the video, so it keeps its distance to its
+  /// anchor when the video has another shape than the game view. The scale stays: its page
+  /// is already drawn at it. Null when the bounds aren't this viewer's in the video.
+  /// </summary>
+  /// <param name="videoBounds">The viewer's content in the video, in pixels from the top left.</param>
+  public RenderViewerPlacement CenteredOn(Rect videoBounds)
+  {
+    float x = (videoBounds.x + videoBounds.width * .5f) / VideoWidth;
+    float y = (videoBounds.y + videoBounds.height * .5f) / VideoHeight;
+    if (!Finite(x) || !Finite(y) || !(Math.Abs(videoBounds.width - _width) <= _width * SizeTolerance))
+      return null;
+    return new RenderViewerPlacement(
+      ViewerKind,
+      Scale,
+      ViewportWidth,
+      ViewportHeight,
+      x,
+      y,
+      _width,
+      VideoWidth,
+      VideoHeight
     );
   }
 
@@ -121,5 +155,7 @@ internal sealed class RenderViewerPlacement
 
   private static float WholePixels(float pixels) => Math.Max(1, (float)Math.Round(pixels));
 
-  private static bool Positive(float value) => !float.IsNaN(value) && !float.IsInfinity(value) && value > 0;
+  private static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
+
+  private static bool Positive(float value) => Finite(value) && value > 0;
 }
